@@ -1,0 +1,15 @@
+{
+  "$meta": {
+    "version": 1,
+    "updatedAt": "2026-03-22T12:00:00.000Z",
+    "source": "configure"
+  },
+  "database": {
+    "mode": "postgres",
+    "connectionString": "postgres://paperclip:paperclip@127.0.0.1:5432/paperclip"
+  },
+  "logging": {
+    "mode": "file"
+  },
+  "server": {}
+}

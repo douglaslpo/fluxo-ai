@@ -1,0 +1,15 @@
+{
+  "name": "fluxo-ai-platform",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "paperclip:seed-agents": "node scripts/paperclip-seed-fluxo-agents.mjs",
+    "first-run:fluxo-paperclip": "node scripts/first-happy-run.mjs",
+    "dev:web": "pnpm --filter @fluxo/web-next dev",
+    "dev:admin": "pnpm --filter @fluxo/admin-web dev",
+    "dev:admin:3010": "pnpm --filter @fluxo/admin-web dev:3010",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

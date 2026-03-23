@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: fluxoai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fluxoai}
+      POSTGRES_USER: ${POSTGRES_USER:-fluxoai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fluxoai}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7
+    container_name: fluxoai-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  minio:
+    image: minio/minio:latest
+    container_name: fluxoai-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+
+  # Postgres dedicado ao Paperclip (dev local) — evita conflito de porta com fluxoai-postgres :5432
+  paperclip-postgres:
+    profiles: ["paperclip"]
+    image: postgres:17-alpine
+    container_name: paperclip-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PAPERCLIP_PG_USER:-paperclip}
+      POSTGRES_PASSWORD: ${PAPERCLIP_PG_PASSWORD:-paperclip}
+      POSTGRES_DB: ${PAPERCLIP_PG_DB:-paperclip}
+    ports:
+      - "${PAPERCLIP_PG_PORT:-5433}:5432"
+    volumes:
+      - paperclip_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperclip -d paperclip"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
+  minio_data:
+  paperclip_pg_data:

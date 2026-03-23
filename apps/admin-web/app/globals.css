@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Design system Fluxo Admin — tokens em CSS (complementam Tailwind)
+  Ver apps/admin-web/docs/DESIGN-SYSTEM.md
+*/
+:root {
+  --admin-sidebar-w: 15.5rem;
+  --admin-radius: 0.75rem;
+  --admin-focus: 0 0 0 3px rgb(16 185 129 / 0.35);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+}

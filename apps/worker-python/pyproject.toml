@@ -1,0 +1,12 @@
+[project]
+name = "fluxo-worker"
+version = "0.1.0"
+description = "Worker para processamento assinc e pipelines de ingestao"
+requires-python = ">=3.11"
+dependencies = [
+  "psycopg[binary]>=3.2.9",
+  "redis>=5.0.0"
+]
+
+[tool.uv]
+package = false

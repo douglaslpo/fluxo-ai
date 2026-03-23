@@ -1,0 +1,101 @@
+{
+  "$comment": "Manifesto de agentes Fluxo AI ↔ skills .agents / .cursor. adapterType sempre cursor; cwd relativo ao WORKSPACE_ROOT.",
+  "agents": [
+    {
+      "name": "Treasury AI Copilot",
+      "role": "cfo",
+      "title": "Caixa realizado/projetado + handoff API Fluxo",
+      "icon": "database",
+      "capabilities": "Orquestra leituras de tesouraria, RAG fluxo_de_caixa e callbacks Paperclip→Fluxo (treasury-ai-copilot).",
+      "metadata": {
+        "fluxoAgentKey": "treasury-ai-copilot",
+        "skillPath": ".agents/skills/treasury-ai-copilot-fluxo/SKILL.md",
+        "docs": ["docs/fluxo-de-caixa/agente-treasury-ai-copilot.md", "docs/integrations/paperclip-fluxo-real-ia-agentes.md"]
+      },
+      "instructionsFile": ".agents/skills/treasury-ai-copilot-fluxo/SKILL.md"
+    },
+    {
+      "name": "Fluxo Realizado IA Hub",
+      "role": "pm",
+      "title": "Hub extensões /fluxo-real-ia",
+      "icon": "puzzle",
+      "capabilities": "Checklist, presets e integração com tarefas e dispatch na UI web-next.",
+      "metadata": {
+        "skillPath": ".agents/skills/fluxo-real-ia-hub/SKILL.md",
+        "docs": ["docs/integrations/paperclip-fluxo-real-ia-agentes.md"]
+      },
+      "instructionsFile": ".agents/skills/fluxo-real-ia-hub/SKILL.md"
+    },
+    {
+      "name": "Integrações Fluxo Web",
+      "role": "engineer",
+      "title": "Assistente de integrações (web-next / API)",
+      "icon": "globe",
+      "capabilities": "Alinha consumo de APIs, JWT tenant e padrões de integração com Paperclip.",
+      "metadata": {
+        "skillPath": ".agents/skills/integrations-assistant-fluxo-web/SKILL.md"
+      },
+      "instructionsFile": ".agents/skills/integrations-assistant-fluxo-web/SKILL.md"
+    },
+    {
+      "name": "Stack Paperclip Fluxo",
+      "role": "devops",
+      "title": "Postgres, dev Windows, plugins exemplo",
+      "icon": "terminal",
+      "capabilities": "Bootstrap BR, DB, plugins plugin-fluxo-* e variáveis FLUXO_PAPERCLIP_*.",
+      "metadata": {
+        "skillPath": ".agents/skills/fluxo-paperclip-stack/SKILL.md",
+        "paperclipDoc": "paperclip/FLUXO_BR_INTEGRACAO.md"
+      },
+      "instructionsFile": ".agents/skills/fluxo-paperclip-stack/SKILL.md"
+    },
+    {
+      "name": "Domínio Fluxo Caixa",
+      "role": "researcher",
+      "title": "Produto e vocabulário caixa / tesouraria",
+      "icon": "lightbulb",
+      "capabilities": "Prioriza docs/fluxo-de-caixa e evolucao-do-conhecimento; alinha com .cursor/skills/fluxo-caixa-domain.",
+      "metadata": {
+        "skillPath": ".cursor/skills/fluxo-caixa-domain/SKILL.md",
+        "docs": ["docs/fluxo-de-caixa/README.md"]
+      },
+      "instructionsFile": ".cursor/skills/fluxo-caixa-domain/SKILL.md"
+    },
+    {
+      "name": "Apps Next.js Fluxo",
+      "role": "engineer",
+      "title": "web-next / admin-web — App Router e features",
+      "icon": "code",
+      "capabilities": "Implementação UI em apps/ com padrões Next.js do repositório.",
+      "metadata": {
+        "skillPath": ".agents/skills/nextjs-developer/SKILL.md",
+        "apps": ["apps/web-next", "apps/admin-web"]
+      },
+      "instructionsFile": ".agents/skills/nextjs-developer/SKILL.md"
+    },
+    {
+      "name": "Consumo Paperclip",
+      "role": "engineer",
+      "title": "APIs, agent keys e tarefas Paperclip",
+      "icon": "git-branch",
+      "capabilities": "Leitura de APIs Paperclip, criação de tarefas e alinhamento com serviços Fluxo.",
+      "metadata": {
+        "skillPath": ".agents/skills/paperclip-consumo-integracao/SKILL.md"
+      },
+      "instructionsFile": ".agents/skills/paperclip-consumo-integracao/SKILL.md"
+    },
+    {
+      "name": "Financial Operations Expert",
+      "role": "cfo",
+      "title": "Clareza financeira (indie) + dados Fluxo",
+      "icon": "trending-up",
+      "capabilities": "Framework de finanças para fundadores; integra resumo de caixa e APIs Fluxo quando acionado por tarefa.",
+      "metadata": {
+        "fluxoAgentKey": "financial-operations-expert",
+        "skillPath": ".agents/skills/financial-operations-expert/SKILL.md",
+        "playbookPresetKey": "financial-operations-review"
+      },
+      "instructionsFile": ".agents/skills/financial-operations-expert/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design system: apps/web-next/docs/DESIGN-SYSTEM.md */
+:root {
+  --fluxo-radius: 0.75rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+}
+
+/*
+ * Resumo para reuniões: classe colocada em body só ao clicar “Imprimir resumo” no painel.
+ * No diálogo do navegador use “Guardar como PDF”. Outras páginas mantêm impressão normal.
+ */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  body.fluxo-print-summary {
+    background: white !important;
+  }
+  body.fluxo-print-summary * {
+    visibility: hidden;
+  }
+  body.fluxo-print-summary #painel-liquidez,
+  body.fluxo-print-summary #painel-liquidez * {
+    visibility: visible;
+  }
+  body.fluxo-print-summary #painel-liquidez {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

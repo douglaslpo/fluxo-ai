@@ -1,0 +1,22 @@
+---
+description: Aciona find-skills quando o usuário pedir para pesquisar skills
+alwaysApply: true
+---
+
+# Regra de acionamento do find-skills
+
+Quando o usuário mencionar "pesquise skills" (ou variações equivalentes), siga este fluxo:
+
+1. Use o skill `find-skills` de `vercel-labs/skills`.
+2. Procure skills relevantes com `npx skills find <consulta>`.
+3. Valide qualidade antes de recomendar:
+   - prioridade para skills com bom volume de installs;
+   - fonte confiável (ex.: `vercel-labs`, `anthropics`, `microsoft`);
+   - repositório com sinais de confiança (ex.: stars).
+4. Responda com opções objetivas:
+   - nome da skill e objetivo;
+   - comando de instalação;
+   - link para detalhes na `skills.sh`.
+
+Link de referência do skill:
+- https://skills.sh/vercel-labs/skills/find-skills
