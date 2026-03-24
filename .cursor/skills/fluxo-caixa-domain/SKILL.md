@@ -42,6 +42,10 @@ Quando esta conversa ou um PR **mudar** entendimento de domínio (novo módulo, 
 
 Isso substitui “aprendizado automático entre tenants” no Cursor: o **repositório** é a memória auditável.
 
+## Paperclip (agente com este SKILL)
+
+O manifesto `docs/operations/fluxo-paperclip-agentes-cursor-seed.json` inclui o agente **Domínio Fluxo Caixa** com `instructionsFile` → este ficheiro. Para criar/atualizar agentes em lote: `.agents/skills/fluxo-paperclip-agent-factory/SKILL.md` e `scripts/paperclip-seed-fluxo-agents.mjs`.
+
 ## Ao implementar UI (web-next)
 
 Seguir `apps/web-next/docs/UX-PRINCIPLES.md` e `DESIGN-SYSTEM.md`. Áreas: `features/cashflow`, `ar-ap`, `projection`, `reconciliation`, `rag`, `integrations`, rotas `/` e `/agentes`, `/conceitos`.

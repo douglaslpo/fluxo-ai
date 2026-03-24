@@ -13,6 +13,12 @@ Objetivo: acumular **decisões de produto**, **padrões por tenant** (descritos 
 
 ## Entradas
 
+### 2026-03-23 — Copiloto tesouraria: `playbookPresetKey` padronizado no payload
+
+- API `apps/api-python/app/routers/agents.py`: `create_playbook_from_preset` passa a gravar `playbookPresetKey` (mantendo `presetKey` por compatibilidade) no `payload_template`.  
+- `run_playbook` agora propaga `playbookPresetKey` no payload da tarefa e em `playbook.presetKey`, ajudando executores Paperclip/plugins a inferirem tools sem depender de chave legada.  
+- Mantido isolamento multi-tenant: `suggestedApis` continuam com placeholder `{tenantId}` para resolução no runtime do tenant.
+
 ### 2026-03-21 — `/agentes` simplificado (presets, sessão unificada, um clique)
 
 - Três passos visíveis; callback/cURL só em “Avançado”; `GET /v1/tenants/my` automático com token; presets em `lib/domain/agents/integration-presets.ts`; `createAgentTask` + `dispatchAgentTask` no cliente; doc `docs/ux/integracoes-agentes-assistente.md`; skill `.agents/skills/integrations-assistant-fluxo-web/SKILL.md`.

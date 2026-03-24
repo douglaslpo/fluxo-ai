@@ -1,0 +1,68 @@
+{
+  "$comment": "Objetivos (goals) Paperclip para a empresa Fluxo AI. Chave estável `key` para hierarquia parentKey e idempotência por título. Níveis: company | team | agent | task.",
+  "goals": [
+    {
+      "key": "fluxo-mission",
+      "title": "Fluxo AI — plataforma de fluxo de caixa multi-tenant",
+      "description": "Entregar uma solução de tesouraria (realizado × projetado), AR/AP, conciliação bancária e projeção de liquidez para PMEs, com isolamento rigoroso por tenant_id e trilha de auditoria.",
+      "level": "company",
+      "status": "active",
+      "parentKey": null,
+      "ownerFluxoAgentKey": null
+    },
+    {
+      "key": "fluxo-integrations-paperclip",
+      "title": "Integração Paperclip e API Fluxo",
+      "description": "Handoff de tarefas, dispatch, callbacks idempotentes e plugins de referência (treasury, reconciliation, bridge) alinhados a FLUXO_PAPERCLIP_*.",
+      "level": "team",
+      "status": "active",
+      "parentKey": "fluxo-mission",
+      "ownerFluxoAgentKey": "integrations-fluxo-web"
+    },
+    {
+      "key": "fluxo-domain-cashflow",
+      "title": "Domínio caixa — realizado, projetado, AR/AP",
+      "description": "Vocabulário consistente, projeção (Fase C), outbox (Fase D) e módulos sem hardcode de nicho no core.",
+      "level": "team",
+      "status": "active",
+      "parentKey": "fluxo-mission",
+      "ownerFluxoAgentKey": "fluxo-caixa-domain-cursor"
+    },
+    {
+      "key": "fluxo-reconciliation",
+      "title": "Conciliação e operações bancárias",
+      "description": "Match de extratos, webhooks, falhas de entrega e ferramentas Paperclip para conciliação quando aplicável ao tenant.",
+      "level": "team",
+      "status": "active",
+      "parentKey": "fluxo-mission",
+      "ownerFluxoAgentKey": "fluxo-paperclip-ops-automation"
+    },
+    {
+      "key": "fluxo-client-ux",
+      "title": "UX cliente — web-next, dashboard e copiloto tesouraria",
+      "description": "Telas /agentes, /fluxo-real-ia, conceitos leigos e impressão/PDF sem prometer automação sem dispatch configurado.",
+      "level": "team",
+      "status": "active",
+      "parentKey": "fluxo-mission",
+      "ownerFluxoAgentKey": "treasury-ai-copilot"
+    },
+    {
+      "key": "fluxo-identity-security",
+      "title": "Identidade, RBAC e custos por tenant",
+      "description": "Users/memberships na API Fluxo, agentes com tenant_id no Paperclip e visibilidade de custos em R$ quando aplicável.",
+      "level": "team",
+      "status": "planned",
+      "parentKey": "fluxo-mission",
+      "ownerFluxoAgentKey": "fluxo-identity-access"
+    },
+    {
+      "key": "fluxo-agent-runtime-routines",
+      "title": "Agentes Paperclip — skills, adapters e rotinas",
+      "description": "Governança de metadata.fluxoAgentKey, seeds (agentes, projeto, rotinas), escolha de adapter (cursor vs gemini_local), cwd no monorepo, heartbeats agendados e evolução do manifesto JSON sem duplicar agentes.",
+      "level": "team",
+      "status": "active",
+      "parentKey": "fluxo-mission",
+      "ownerFluxoAgentKey": "fluxo-paperclip-agent-factory"
+    }
+  ]
+}

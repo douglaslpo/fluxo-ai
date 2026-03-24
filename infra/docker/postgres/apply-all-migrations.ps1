@@ -47,7 +47,8 @@ $MigrationFiles = @(
   "005_domain_outbox.sql",
   "006_bank_reconciliation_lines.sql",
   "007_pg_trgm_webhook_failures.sql",
-  "008_registration_and_passwords.sql"
+  "008_registration_and_passwords.sql",
+  "009_demo_admin_user.sql"
 )
 
 function Invoke-OneMigration {

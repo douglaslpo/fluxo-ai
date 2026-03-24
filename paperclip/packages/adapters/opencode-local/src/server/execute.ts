@@ -12,9 +12,10 @@ import {
   joinPromptSections,
   redactEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
   ensurePaperclipSkillSymlink,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   renderTemplate,
   runChildProcess,
   readPaperclipRuntimeSkillEntries,
@@ -172,16 +173,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   if (!hasExplicitApiKey && authToken) {
     env.PAPERCLIP_API_KEY = authToken;
   }
+  const mergedEnv = ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env }));
+  const spawnCommand = await resolveLocalCliCommand(command, cwd, mergedEnv, { defaultBinaryName: "opencode" });
   const runtimeEnv = Object.fromEntries(
-    Object.entries(ensurePathInEnv({ ...process.env, ...env })).filter(
+    Object.entries(mergedEnv).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string",
     ),
   );
-  await ensureCommandResolvable(command, cwd, runtimeEnv);
 
   await ensureOpenCodeModelConfiguredAndAvailable({
     model,
-    command,
+    command: spawnCommand,
     cwd,
     env: runtimeEnv,
   });
@@ -291,7 +293,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (onMeta) {
       await onMeta({
         adapterType: "opencode_local",
-        command,
+        command: spawnCommand,
         cwd,
         commandNotes,
         commandArgs: [...args, `<stdin prompt ${prompt.length} chars>`],
@@ -302,7 +304,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       });
     }
 
-    const proc = await runChildProcess(runId, command, args, {
+    const proc = await runChildProcess(runId, spawnCommand, args, {
       cwd,
       env: runtimeEnv,
       stdin: prompt,

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Fluxo">
+  <rect width="32" height="32" rx="8" fill="#0d9488"/>
+  <path
+    d="M9 21c0-4 3.5-7 8-7s8 3 8 7"
+    fill="none"
+    stroke="#ecfdf5"
+    stroke-width="2"
+    stroke-linecap="round"
+  />
+  <circle cx="11" cy="13" r="2" fill="#ecfdf5"/>
+  <circle cx="21" cy="13" r="2" fill="#ecfdf5"/>
+</svg>

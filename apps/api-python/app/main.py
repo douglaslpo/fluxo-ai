@@ -44,9 +44,11 @@ app = FastAPI(
         "Ver `docs/integrations/paperclip-fluxo-callback.md` e `services/paperclip-integration/README.md`."
     ),
 )
+# CORS: não usar allow_origins=["*"] com allow_credentials=True — o browser bloqueia (sem ACAO).
+# Bearer no header funciona com origens explícitas; ajuste FLUXO_CORS_ORIGINS em produção.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

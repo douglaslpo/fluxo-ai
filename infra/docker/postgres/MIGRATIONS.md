@@ -12,6 +12,7 @@
 | 006 | `init/006_bank_reconciliation_lines.sql` | Conciliação bancária MVP |
 | 007 | `init/007_pg_trgm_webhook_failures.sql` | `pg_trgm` + falhas de webhook |
 | 008 | `init/008_registration_and_passwords.sql` | `users.password_hash`, `is_active`, `registration_requests` (aprovação admin) |
+| 009 | `init/009_demo_admin_user.sql` | Utilizador `admin@demo.com` + senha dev (`FluxoDemo!2025`) se ainda não existir |
 
 ## Seed sintético (dados de demo)
 
@@ -26,7 +27,7 @@ Documentação: `docs/data/synthetic-seed-overview.md`.
 
 O `docker-compose.yml` monta `postgres/init` em `/docker-entrypoint-initdb.d`. O Postgres executa **todos** os `.sql` por ordem **alfabética** na **primeira** inicialização do volume.
 
-- **Volume já existente:** o `init` **não** corre outra vez → use `apply-all-migrations.ps1` (ou scripts `apply-00x-*.ps1` individuais).
+- **Volume já existente:** o `init` **não** corre outra vez → use `apply-all-migrations.ps1` / `apply-all-migrations.sh` (ou scripts `apply-00x-*.ps1` individuais).
 
 ## Postgres instalado no Windows (sem Docker)
 

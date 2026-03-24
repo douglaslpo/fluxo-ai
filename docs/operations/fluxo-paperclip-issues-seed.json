@@ -1,0 +1,158 @@
+{
+  "$comment": "Tickets (issues) Paperclip para Fluxo AI. Títulos [Fluxo] … para idempotência. goalKey alinha a docs/operations/fluxo-paperclip-goals-seed.json. projectName: Fluxo AI.",
+  "projectName": "Fluxo AI",
+  "issues": [
+    {
+      "title": "[Fluxo] Documentar FLUXO_PAPERCLIP_* e fluxo de dispatch/callback",
+      "description": "Garantir docs/integrations e README smoke alinhados a POST /v1/agents/tasks, dispatch e callback (HMAC opcional).",
+      "status": "backlog",
+      "priority": "high",
+      "goalKey": "fluxo-integrations-paperclip",
+      "assigneeFluxoAgentKey": "integrations-fluxo-web"
+    },
+    {
+      "title": "[Fluxo] Smoke scripts: paperclip-integration e API após alterações",
+      "description": "Correr smoke-fluxo-api.ps1 ou equivalente Linux quando mudar routers agents ou integrações.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-integrations-paperclip",
+      "assigneeFluxoAgentKey": "paperclip-consumo-integracao"
+    },
+    {
+      "title": "[Fluxo] Presets treasury-ai e PLAYBOOK_PRESETS alinhados a agents.py",
+      "description": "cashflow-realized-ai / projected-ai; UI /fluxo-real-ia — sem prometer automação sem dispatch.",
+      "status": "backlog",
+      "priority": "high",
+      "goalKey": "fluxo-client-ux",
+      "assigneeFluxoAgentKey": "treasury-ai-copilot"
+    },
+    {
+      "title": "[Fluxo] Vocabulário e docs fluxo-de-caixa vs MVP",
+      "description": "Cruzar mapeamento-produto-mvp.md e evolucao-do-conhecimento; honestidade de produto.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-domain-cashflow",
+      "assigneeFluxoAgentKey": "fluxo-caixa-domain-cursor"
+    },
+    {
+      "title": "[Fluxo] Projeção e forecasts — API e UI",
+      "description": "Cenários cash_forecasts, compute compartilhado e painel de projeção.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-domain-cashflow",
+      "assigneeFluxoAgentKey": "fluxo-modulos-plataforma"
+    },
+    {
+      "title": "[Fluxo] Conciliação: match-batch e replay de webhooks falhados",
+      "description": "Validar rotas bank_reconciliation e POST replay admin; plugins Paperclip quando aplicável.",
+      "status": "backlog",
+      "priority": "high",
+      "goalKey": "fluxo-reconciliation",
+      "assigneeFluxoAgentKey": "fluxo-paperclip-ops-automation"
+    },
+    {
+      "title": "[Fluxo] Outbox domain events e worker",
+      "description": "enqueue_domain_event em AR/AP/forecasts; worker e canal Redis conforme domain-outbox.md.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-reconciliation",
+      "assigneeFluxoAgentKey": "fluxo-backend-fastapi"
+    },
+    {
+      "title": "[Fluxo] RAG por tenant — sem cruzar PII entre tenants",
+      "description": "Revisar pipelines ingestão e políticas de conhecimento em docs/architecture.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-domain-cashflow",
+      "assigneeFluxoAgentKey": "fluxo-rag-pipeline"
+    },
+    {
+      "title": "[Fluxo] Identidade Fluxo × memberships × Paperclip",
+      "description": "Alinhar platform_identity e tenant_id no runtime de agentes.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-identity-security",
+      "assigneeFluxoAgentKey": "fluxo-identity-access"
+    },
+    {
+      "title": "[Fluxo] Dashboard início e impressão PDF (fluxo-print-summary)",
+      "description": "HomeLiquidityDashboard e globals.css fluxo-print-summary.",
+      "status": "backlog",
+      "priority": "low",
+      "goalKey": "fluxo-client-ux",
+      "assigneeFluxoAgentKey": "fluxo-ui-ux-product"
+    },
+    {
+      "title": "[Fluxo] Dados sintéticos synthetic-marazul — demo e QA",
+      "description": "Seed SQL e visão geral synthetic-seed-overview; não misturar com tenants reais.",
+      "status": "backlog",
+      "priority": "low",
+      "goalKey": "fluxo-domain-cashflow",
+      "assigneeFluxoAgentKey": "fluxo-synthetic-demo"
+    },
+    {
+      "title": "[Fluxo] web-next /agentes — assistente integrações e sessão",
+      "description": "Presets, dispatch e bloco avançado callback; lib/session task id.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-integrations-paperclip",
+      "assigneeFluxoAgentKey": "fluxo-nextjs-apps"
+    },
+    {
+      "title": "[Fluxo] Inventário agentes seed vs Paperclip — fluxoAgentKey e gaps",
+      "description": "Comparar docs/operations/fluxo-paperclip-agentes-cursor-seed.json com agentes na empresa; alinhar nomes e metadata.",
+      "status": "backlog",
+      "priority": "high",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "assigneeFluxoAgentKey": "fluxo-paperclip-agent-factory"
+    },
+    {
+      "title": "[Fluxo] Checklist novo agente: skill + instructionsFile + seed + rotina opcional",
+      "description": "Documentar em fluxo-paperclip-agent-factory: passos para criar agente, correr paperclip-seed-fluxo-agents.mjs e opcionalmente paperclip-seed-fluxo-project-routines.mjs com goalKey.",
+      "status": "backlog",
+      "priority": "high",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "assigneeFluxoAgentKey": "fluxo-paperclip-agent-factory"
+    },
+    {
+      "title": "[Fluxo] Revisão quinzenal manifesto JSON de agentes e skills órfãs",
+      "description": "Validar que cada skill referenciada existe; defaultAdapterType e FLUXO_PAPERCLIP_DEFAULT_ADAPTER documentados.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "assigneeFluxoAgentKey": "fluxo-paperclip-agent-factory"
+    },
+    {
+      "title": "[Fluxo] Adapters CEO/agentes: cursor CLI vs gemini_local e Node 20+",
+      "description": "paperclip-switch-agent-to-cursor.mjs; evitar npx com Node 18; HOME e agent login documentados em fluxo-local-linux.",
+      "status": "backlog",
+      "priority": "high",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "assigneeFluxoAgentKey": "fluxo-paperclip-stack"
+    },
+    {
+      "title": "[Fluxo] Rotinas: cobertura por domínio (tesouraria, integrações, ops)",
+      "description": "Garantir rotinas com gatilho API para disparo manual; revisar crons BRT; opcional goalId nas rotinas via seed.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "assigneeFluxoAgentKey": "fluxo-paperclip-ops-automation"
+    },
+    {
+      "title": "[Fluxo] Hub /fluxo-real-ia — extensões, presets e alinhamento treasury",
+      "description": "FluxoRealIaExtensionsHub e presets em agents.py; coerência com Treasury AI Copilot.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-client-ux",
+      "assigneeFluxoAgentKey": "fluxo-real-ia-hub"
+    },
+    {
+      "title": "[Fluxo] «Test now» após mudança de adapter ou cwd do agente",
+      "description": "Procedimento de smoke na UI Paperclip após PATCH adapter ou WORKSPACE_ROOT.",
+      "status": "backlog",
+      "priority": "medium",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "assigneeFluxoAgentKey": "paperclip-consumo-integracao"
+    }
+  ]
+}

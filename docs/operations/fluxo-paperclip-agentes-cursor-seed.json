@@ -1,5 +1,5 @@
 {
-  "$comment": "Manifesto de agentes Fluxo AI ↔ skills .agents / .cursor. adapterType sempre cursor; cwd relativo ao WORKSPACE_ROOT.",
+  "$comment": "Manifesto de agentes Fluxo AI ↔ skills .agents / .cursor. Opcional na raiz: defaultAdapterType (ex. gemini_local) ou env FLUXO_PAPERCLIP_DEFAULT_ADAPTER. Por agente: adapterType, adapterConfig. cwd=WORKSPACE_ROOT.",
   "agents": [
     {
       "name": "Treasury AI Copilot",
@@ -21,6 +21,7 @@
       "icon": "puzzle",
       "capabilities": "Checklist, presets e integração com tarefas e dispatch na UI web-next.",
       "metadata": {
+        "fluxoAgentKey": "fluxo-real-ia-hub",
         "skillPath": ".agents/skills/fluxo-real-ia-hub/SKILL.md",
         "docs": ["docs/integrations/paperclip-fluxo-real-ia-agentes.md"]
       },
@@ -33,6 +34,7 @@
       "icon": "globe",
       "capabilities": "Alinha consumo de APIs, JWT tenant e padrões de integração com Paperclip.",
       "metadata": {
+        "fluxoAgentKey": "integrations-fluxo-web",
         "skillPath": ".agents/skills/integrations-assistant-fluxo-web/SKILL.md"
       },
       "instructionsFile": ".agents/skills/integrations-assistant-fluxo-web/SKILL.md"
@@ -40,10 +42,11 @@
     {
       "name": "Stack Paperclip Fluxo",
       "role": "devops",
-      "title": "Postgres, dev Windows, plugins exemplo",
+      "title": "Postgres, dev Windows/Linux, plugins exemplo",
       "icon": "terminal",
       "capabilities": "Bootstrap BR, DB, plugins plugin-fluxo-* e variáveis FLUXO_PAPERCLIP_*.",
       "metadata": {
+        "fluxoAgentKey": "fluxo-paperclip-stack",
         "skillPath": ".agents/skills/fluxo-paperclip-stack/SKILL.md",
         "paperclipDoc": "paperclip/FLUXO_BR_INTEGRACAO.md"
       },
@@ -56,6 +59,7 @@
       "icon": "lightbulb",
       "capabilities": "Prioriza docs/fluxo-de-caixa e evolucao-do-conhecimento; alinha com .cursor/skills/fluxo-caixa-domain.",
       "metadata": {
+        "fluxoAgentKey": "fluxo-caixa-domain-cursor",
         "skillPath": ".cursor/skills/fluxo-caixa-domain/SKILL.md",
         "docs": ["docs/fluxo-de-caixa/README.md"]
       },
@@ -68,6 +72,7 @@
       "icon": "code",
       "capabilities": "Implementação UI em apps/ com padrões Next.js do repositório.",
       "metadata": {
+        "fluxoAgentKey": "fluxo-nextjs-apps",
         "skillPath": ".agents/skills/nextjs-developer/SKILL.md",
         "apps": ["apps/web-next", "apps/admin-web"]
       },
@@ -80,6 +85,7 @@
       "icon": "git-branch",
       "capabilities": "Leitura de APIs Paperclip, criação de tarefas e alinhamento com serviços Fluxo.",
       "metadata": {
+        "fluxoAgentKey": "paperclip-consumo-integracao",
         "skillPath": ".agents/skills/paperclip-consumo-integracao/SKILL.md"
       },
       "instructionsFile": ".agents/skills/paperclip-consumo-integracao/SKILL.md"
@@ -88,7 +94,7 @@
       "name": "Financial Operations Expert",
       "role": "cfo",
       "title": "Clareza financeira (indie) + dados Fluxo",
-      "icon": "trending-up",
+      "icon": "gem",
       "capabilities": "Framework de finanças para fundadores; integra resumo de caixa e APIs Fluxo quando acionado por tarefa.",
       "metadata": {
         "fluxoAgentKey": "financial-operations-expert",
@@ -96,6 +102,171 @@
         "playbookPresetKey": "financial-operations-review"
       },
       "instructionsFile": ".agents/skills/financial-operations-expert/SKILL.md"
+    },
+    {
+      "name": "Automação agentes Fluxo",
+      "role": "devops",
+      "title": "Manifesto JSON, seed e convenções Paperclip",
+      "icon": "cog",
+      "capabilities": "Cria e documenta agentes via fluxo-paperclip-agentes-cursor-seed.json e scripts/paperclip-seed-fluxo-agents.mjs; idempotência por fluxoAgentKey.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-paperclip-agent-factory",
+        "skillPath": ".agents/skills/fluxo-paperclip-agent-factory/SKILL.md",
+        "docs": ["docs/operations/paperclip-seed-agentes-fluxo-cursor.md"]
+      },
+      "instructionsFile": ".agents/skills/fluxo-paperclip-agent-factory/SKILL.md"
+    },
+    {
+      "name": "Operações domínio Fluxo",
+      "role": "devops",
+      "title": "Outbox, webhooks, conciliação e callbacks",
+      "icon": "radar",
+      "capabilities": "Automação máquina: outbox, plugins reconciliation/bridge, health, dados sintéticos, identidade.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-paperclip-ops-automation",
+        "skillPath": ".agents/skills/fluxo-paperclip-operations-automation/SKILL.md",
+        "docs": ["docs/architecture/domain-outbox.md", "docs/integrations/paperclip-fluxo-callback.md"]
+      },
+      "instructionsFile": ".agents/skills/fluxo-paperclip-operations-automation/SKILL.md"
+    },
+    {
+      "name": "Módulos plataforma Fluxo",
+      "role": "researcher",
+      "title": "AR/AP, projeção, outbox, conciliação (visão macro)",
+      "icon": "hexagon",
+      "capabilities": "Fronteiras de domínio, fases C–D, vocabulário; alinha módulos com RAG e agentes.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-modulos-plataforma",
+        "skillPath": ".agents/skills/modulos-fluxo-caixa-plataforma/SKILL.md",
+        "docs": ["docs/architecture/modulos-fluxo-caixa-composicao.md", "docs/integrations/paperclip-conciliacao-tools.md"]
+      },
+      "instructionsFile": ".agents/skills/modulos-fluxo-caixa-plataforma/SKILL.md"
+    },
+    {
+      "name": "RAG e ingestão Fluxo",
+      "role": "engineer",
+      "title": "Pipelines RAG e conhecimento por tenant",
+      "icon": "atom",
+      "capabilities": "Pesquisa, embeddings e integração com agentes; sem vazar dados entre tenants.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-rag-pipeline",
+        "skillPath": ".agents/skills/ai-rag-pipeline/SKILL.md"
+      },
+      "instructionsFile": ".agents/skills/ai-rag-pipeline/SKILL.md"
+    },
+    {
+      "name": "Demos dados sintéticos",
+      "role": "researcher",
+      "title": "Seed synthetic-marazul e ambiente demo",
+      "icon": "microscope",
+      "capabilities": "Aplica seed SQL, documenta limites e credenciais de demo.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-synthetic-demo",
+        "skillPath": ".agents/skills/fluxo-synthetic-data-seed/SKILL.md",
+        "docs": ["docs/data/synthetic-seed-overview.md"]
+      },
+      "instructionsFile": ".agents/skills/fluxo-synthetic-data-seed/SKILL.md"
+    },
+    {
+      "name": "Playbooks Paperclip genéricos",
+      "role": "pm",
+      "title": "Presets e playbooks por tenant (multi-nicho)",
+      "icon": "wand",
+      "capabilities": "Define presets reutilizáveis sem hardcode de setor; alinha com agents.py e UI.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-paperclip-playbooks",
+        "skillPath": ".agents/skills/paperclip-playbooks-genericos/SKILL.md"
+      },
+      "instructionsFile": ".agents/skills/paperclip-playbooks-genericos/SKILL.md"
+    },
+    {
+      "name": "Bootstrap Paperclip BR",
+      "role": "devops",
+      "title": "Onboarding Paperclip em contexto BR (R$)",
+      "icon": "rocket",
+      "capabilities": "Pré-requisitos, saúde da instância e padrões operacionais Brasil.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-paperclip-bootstrap-br",
+        "skillPath": ".agents/skills/paperclip-bootstrap-br/SKILL.md"
+      },
+      "instructionsFile": ".agents/skills/paperclip-bootstrap-br/SKILL.md"
+    },
+    {
+      "name": "Backend API Python",
+      "role": "engineer",
+      "title": "FastAPI, routers e serviços apps/api-python",
+      "icon": "file-code",
+      "capabilities": "REST, multi-tenant, integração Paperclip e workers.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-backend-fastapi",
+        "skillPath": ".agents/skills/fullstack-developer/SKILL.md",
+        "apps": ["apps/api-python"]
+      },
+      "instructionsFile": ".agents/skills/fullstack-developer/SKILL.md"
+    },
+    {
+      "name": "Postgres e migrações",
+      "role": "devops",
+      "title": "Schema Fluxo, índices e operações",
+      "icon": "cpu",
+      "capabilities": "Migrações infra/docker/postgres, performance e boas práticas.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-postgres-ops",
+        "skillPath": ".agents/skills/postgresql-database-engineering/SKILL.md",
+        "docs": ["infra/docker/postgres"]
+      },
+      "instructionsFile": ".agents/skills/postgresql-database-engineering/SKILL.md"
+    },
+    {
+      "name": "Identidade e acesso Fluxo",
+      "role": "devops",
+      "title": "Users, memberships e Paperclip tenant_id",
+      "icon": "lock",
+      "capabilities": "Alinha identidade canónica Fluxo com runtime de agentes Paperclip.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-identity-access",
+        "skillPath": ".agents/skills/fluxo-identity-access-paperclip/SKILL.md",
+        "docs": ["docs/operations/identity-access-fluxo-paperclip.md"]
+      },
+      "instructionsFile": ".agents/skills/fluxo-identity-access-paperclip/SKILL.md"
+    },
+    {
+      "name": "QA Python Fluxo",
+      "role": "qa",
+      "title": "pytest, fixtures e API tests",
+      "icon": "bug",
+      "capabilities": "Estratégia de testes no backend Python e integrações.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-python-testing",
+        "skillPath": ".agents/skills/python-testing-patterns/SKILL.md"
+      },
+      "instructionsFile": ".agents/skills/python-testing-patterns/SKILL.md"
+    },
+    {
+      "name": "UX/UI produto Fluxo",
+      "role": "pm",
+      "title": "Dashboards, acessibilidade e padrões visuais",
+      "icon": "sparkles",
+      "capabilities": "Melhora telas web-next/admin-web com guidelines e consistência.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-ui-ux-product",
+        "skillPath": ".agents/skills/ui-ux-pro-max/SKILL.md",
+        "apps": ["apps/web-next", "apps/admin-web"]
+      },
+      "instructionsFile": ".agents/skills/ui-ux-pro-max/SKILL.md"
+    },
+    {
+      "name": "Assistente Fluxo integrado",
+      "role": "general",
+      "title": "Guia app Fluxo + Paperclip (tarefas, copiloto, integrações)",
+      "icon": "message-square",
+      "capabilities": "Ajuda a usar /agentes, copiloto tesouraria, presets e ID do agente Paperclip na sessão; alinha com docs/ux/guia-uso-agente-fluxo-paperclip.md.",
+      "metadata": {
+        "fluxoAgentKey": "fluxo-app-paperclip-guide",
+        "skillPath": ".agents/skills/fluxo-app-paperclip-guide/SKILL.md",
+        "docs": ["docs/ux/guia-uso-agente-fluxo-paperclip.md", "docs/ux/integracoes-agentes-assistente.md"]
+      },
+      "instructionsFile": ".agents/skills/fluxo-app-paperclip-guide/SKILL.md"
     }
   ]
 }

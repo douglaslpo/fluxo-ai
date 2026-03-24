@@ -1,0 +1,153 @@
+{
+  "$comment": "Projeto Paperclip + rotinas para o monorepo Fluxo AI. Requer agentes criados pelo fluxo-paperclip-agentes-cursor-seed (metadata.fluxoAgentKey). Títulos estáveis para idempotência do script.",
+  "project": {
+    "name": "Fluxo AI",
+    "description": "Plataforma multi-tenant de fluxo de caixa, AR/AP, conciliação, projeção, RAG e integração com a API Fluxo × Paperclip.",
+    "status": "in_progress",
+    "color": "#0d9488",
+    "workspace": {
+      "name": "Monorepo Fluxo AI",
+      "sourceType": "local_path",
+      "cwd": "__WORKSPACE_ROOT__",
+      "isPrimary": true,
+      "visibility": "default"
+    },
+    "executionWorkspacePolicy": {
+      "enabled": true,
+      "defaultMode": "shared_workspace",
+      "allowIssueOverride": true
+    }
+  },
+  "routines": [
+    {
+      "assigneeFluxoAgentKey": "treasury-ai-copilot",
+      "title": "[Fluxo] Tesouraria — heartbeat semanal",
+      "description": "Rever caixa realizado/projetado, presets treasury-ai-copilot e alinhamento com docs/fluxo-de-caixa.",
+      "priority": "high",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 7 * * 1",
+          "timezone": "America/Sao_Paulo",
+          "label": "Segundas 07:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "integrations-fluxo-web",
+      "title": "[Fluxo] Integrações — web-next e handoff",
+      "description": "Presets /agentes, dispatch Paperclip e padrões de callback Fluxo.",
+      "priority": "medium",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 9 * * 3",
+          "timezone": "America/Sao_Paulo",
+          "label": "Quartas 09:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "fluxo-caixa-domain-cursor",
+      "title": "[Fluxo] Domínio caixa — vocabulário e docs",
+      "description": "Cruzar guias cliente, MVP e evolucao-do-conhecimento; sem inventar funcionalidades.",
+      "priority": "medium",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 8 * * 5",
+          "timezone": "America/Sao_Paulo",
+          "label": "Sextas 08:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "fluxo-paperclip-stack",
+      "title": "[Fluxo] Stack Paperclip — ambiente e plugins",
+      "description": "Postgres local, variáveis FLUXO_PAPERCLIP_*, plugins exemplo plugin-fluxo-*.",
+      "priority": "medium",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 8 * * 2",
+          "timezone": "America/Sao_Paulo",
+          "label": "Terças 08:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "paperclip-consumo-integracao",
+      "title": "[Fluxo] Consumo API — tarefas e agent keys",
+      "description": "Alinhar chamadas /api, JWT e fluxo de tarefas com a documentação Paperclip.",
+      "priority": "medium",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 9 * * 4",
+          "timezone": "America/Sao_Paulo",
+          "label": "Quintas 09:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "fluxo-paperclip-ops-automation",
+      "title": "[Fluxo] Operações — outbox, webhooks e conciliação",
+      "description": "Health outbox, falhas de webhook e ferramentas de conciliação quando acionado.",
+      "priority": "low",
+      "triggers": [{ "kind": "api", "label": "Manual / API" }]
+    },
+    {
+      "assigneeFluxoAgentKey": "fluxo-paperclip-agent-factory",
+      "title": "[Fluxo] Fábrica de agentes — revisão manifesto e seeds",
+      "description": "Verificar fluxo-paperclip-agentes-cursor-seed.json, scripts paperclip-seed-*.mjs e skills órfãs; alinhar com docs/operations/paperclip-seed-agentes-fluxo-cursor.md.",
+      "priority": "high",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 10 1,15 * *",
+          "timezone": "America/Sao_Paulo",
+          "label": "Dias 1 e 15, 10:00 BRT (cadência documental)"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "fluxo-real-ia-hub",
+      "title": "[Fluxo] Hub realizado IA — extensões e presets",
+      "description": "Rever extensionsHub, checklist e pesquisa multi-caixa; presets alinhados a treasury.",
+      "priority": "medium",
+      "goalKey": "fluxo-client-ux",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 11 1 * *",
+          "timezone": "America/Sao_Paulo",
+          "label": "Dia 1 de cada mês 11:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    },
+    {
+      "assigneeFluxoAgentKey": "fluxo-paperclip-bootstrap-br",
+      "title": "[Fluxo] Bootstrap BR — ambiente e documentação operacional",
+      "description": "Revisar paperclip-bootstrap-br, FLUXO_BR_INTEGRACAO e saúde local Linux/Windows.",
+      "priority": "low",
+      "goalKey": "fluxo-agent-runtime-routines",
+      "triggers": [
+        {
+          "kind": "schedule",
+          "cronExpression": "0 9 15 * *",
+          "timezone": "America/Sao_Paulo",
+          "label": "Dia 15 de cada mês 09:00 BRT"
+        },
+        { "kind": "api", "label": "Manual / API" }
+      ]
+    }
+  ]
+}

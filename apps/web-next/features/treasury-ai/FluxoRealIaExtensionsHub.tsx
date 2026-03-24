@@ -119,7 +119,7 @@ export function FluxoRealIaExtensionsHub({ lastAgentTaskId = "" }: FluxoRealIaEx
     a.download = `fluxo-pesquisa-multi-caixa-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    setSavedHint("Ficheiro JSON descarregado — pode enviar à equipa de produto ou suporte.");
+    setSavedHint("Arquivo JSON baixado — pode enviar para a equipe de produto ou suporte.");
     window.setTimeout(() => setSavedHint(""), 5000);
   }, [survey, checklist]);
 
@@ -209,6 +209,10 @@ export function FluxoRealIaExtensionsHub({ lastAgentTaskId = "" }: FluxoRealIaEx
         subtitle="Checklist para equipas e suporte: alinhar dados, tarefa e plugins antes de prometer IA automática ao cliente."
         defaultOpen={false}
       >
+        <p className="text-sm text-amber-800">
+          Preparar tarefa não executa o agente sozinho: a execução externa só acontece após o{" "}
+          <strong>dispatch em Integrações</strong>, com plugins e credenciais configurados.
+        </p>
         <p className="text-sm text-slate-600">
           Progresso do checklist: <span className="font-semibold text-slate-900">{checklistProgress}</span> concluídos.
         </p>
@@ -324,6 +328,10 @@ export function FluxoRealIaExtensionsHub({ lastAgentTaskId = "" }: FluxoRealIaEx
             Limpar pesquisa
           </Button>
         </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Privacidade: os dados ficam locais até a exportação. Revise o JSON antes de compartilhar e não envie dados pessoais sem
+          consentimento explícito.
+        </p>
         {survey.updatedAt ? (
           <p className="mt-2 text-xs text-slate-500">Última gravação local: {new Date(survey.updatedAt).toLocaleString("pt-BR")}</p>
         ) : null}
@@ -340,7 +348,7 @@ export function FluxoRealIaExtensionsHub({ lastAgentTaskId = "" }: FluxoRealIaEx
             Identificador da empresa (tenant) — pode copiar da sessão ou do painel de agentes quando existir tarefa criada.
           </li>
           <li>
-            Último identificador de tarefa do copiloto (aparece após “Preparar tarefa”) e captura de ecrã do erro, se houver.
+            Último identificador de tarefa do copiloto (aparece após “Preparar tarefa”) e captura de tela do erro, se houver.
           </li>
           <li>
             Documentação interna:{" "}

@@ -7,8 +7,9 @@ import {
   asString,
   parseObject,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   runChildProcess,
 } from "@paperclipai/adapter-utils/server-utils";
 import {
@@ -101,7 +102,8 @@ export async function testEnvironment(
   for (const [key, value] of Object.entries(envConfig)) {
     if (typeof value === "string") env[key] = value;
   }
-  const runtimeEnv = normalizeEnv(ensurePathInEnv({ ...process.env, ...env }));
+  const runtimeEnv = normalizeEnv(ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env })));
+  let resolvedCommand = command;
 
   const cwdInvalid = checks.some((check) => check.code === "pi_cwd_invalid");
   if (cwdInvalid) {
@@ -113,11 +115,11 @@ export async function testEnvironment(
     });
   } else {
     try {
-      await ensureCommandResolvable(command, cwd, runtimeEnv);
+      resolvedCommand = await resolveLocalCliCommand(command, cwd, runtimeEnv, { defaultBinaryName: "pi" });
       checks.push({
         code: "pi_command_resolvable",
         level: "info",
-        message: `Command is executable: ${command}`,
+        message: `Command is executable: ${resolvedCommand}`,
       });
     } catch (err) {
       checks.push({
@@ -134,7 +136,7 @@ export async function testEnvironment(
 
   if (canRunProbe) {
     try {
-      const discovered = await discoverPiModelsCached({ command, cwd, env: runtimeEnv });
+      const discovered = await discoverPiModelsCached({ command: resolvedCommand, cwd, env: runtimeEnv });
       if (discovered.length > 0) {
         checks.push({
           code: "pi_models_discovered",
@@ -169,7 +171,7 @@ export async function testEnvironment(
   } else if (canRunProbe) {
     // Verify model is in the list
     try {
-      const discovered = await discoverPiModelsCached({ command, cwd, env: runtimeEnv });
+      const discovered = await discoverPiModelsCached({ command: resolvedCommand, cwd, env: runtimeEnv });
       const modelExists = discovered.some((m: { id: string }) => m.id === configuredModel);
       if (modelExists) {
         checks.push({
@@ -220,7 +222,7 @@ export async function testEnvironment(
     try {
       const probe = await runChildProcess(
         `pi-envtest-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-        command,
+        resolvedCommand,
         args,
         {
           cwd,

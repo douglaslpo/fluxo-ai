@@ -11,7 +11,7 @@ import type { CompanySecret } from "@paperclipai/shared";
 const SECRET_PRESETS = [
   { name: "GEMINI_API_KEY", label: "GEMINI_API_KEY", hint: "Gemini CLI (`gemini`) — alternativa: GOOGLE_API_KEY" },
   { name: "GOOGLE_API_KEY", label: "GOOGLE_API_KEY", hint: "Google AI / Gemini (alguns SDKs)" },
-  { name: "CURSOR_API_KEY", label: "CURSOR_API_KEY", hint: "Cursor CLI (`agent`)" },
+  { name: "CURSOR_API_KEY", label: "CURSOR_API_KEY", hint: "Opcional (headless); uso normal: `agent login` na máquina" },
   { name: "OPENAI_API_KEY", label: "OPENAI_API_KEY", hint: "OpenAI / Codex local" },
   { name: "ANTHROPIC_API_KEY", label: "ANTHROPIC_API_KEY", hint: "Claude / Anthropic" },
 ] as const;

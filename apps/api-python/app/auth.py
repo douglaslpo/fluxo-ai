@@ -87,7 +87,8 @@ ACTION_ROLES: dict[str, set[str]] = {
     "documents:list": {"owner", "manager", "analyst", "support"},
     "memberships:manage": {"owner"},
     "llm_providers:manage": {"owner", "manager"},
-    "agents:manage": {"owner", "manager"},
+    # Agentes / tarefas / Paperclip: alinhado a playbooks:use — analistas e suporte operam o fluxo no dia a dia.
+    "agents:manage": {"owner", "manager", "analyst", "support"},
     "playbooks:manage": {"owner", "manager"},
     "playbooks:use": {"owner", "manager", "analyst", "support"},
 }

@@ -22,9 +22,9 @@ export function buildWebNextStackLinks(apiBase: string): StackQuickLink[] {
 
   return [
     { href: admin, label: "Admin global", hint: "Operação da plataforma" },
-    { href: paperclip, label: "Paperclip", hint: "Orquestração de agentes" },
+    { href: paperclip, label: "Orquestração", hint: "Consola técnica de agentes" },
     { href: `${api}/health`, label: "API health", hint: "FastAPI" },
     { href: `${api}/docs`, label: "OpenAPI", hint: "Documentação interativa" },
-    { href: `${origin}/agentes`, label: "Assistente integrações", hint: "Tarefas + dispatch Paperclip" },
+    { href: `${origin}/agentes`, label: "Assistente integrações", hint: "Pedidos e histórico de agentes" },
   ];
 }

@@ -8,8 +8,9 @@ import {
   asStringArray,
   parseObject,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   runChildProcess,
 } from "@paperclipai/adapter-utils/server-utils";
 import path from "node:path";
@@ -81,13 +82,13 @@ export async function testEnvironment(
   for (const [key, value] of Object.entries(envConfig)) {
     if (typeof value === "string") env[key] = value;
   }
-  const runtimeEnv = ensurePathInEnv({ ...process.env, ...env });
+  const runtimeEnv = ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env }));
   try {
-    await ensureCommandResolvable(command, cwd, runtimeEnv);
+    const resolved = await resolveLocalCliCommand(command, cwd, runtimeEnv, { defaultBinaryName: "agent" });
     checks.push({
       code: "cursor_command_resolvable",
       level: "info",
-      message: `Command is executable: ${command}`,
+      message: `Command is executable: ${resolved}`,
     });
   } catch (err) {
     checks.push({
@@ -105,15 +106,15 @@ export async function testEnvironment(
     checks.push({
       code: "cursor_api_key_present",
       level: "info",
-      message: "CURSOR_API_KEY is set for Cursor authentication.",
+      message: "CURSOR_API_KEY is set (optional headless/CI).",
       detail: `Detected in ${source}.`,
     });
   } else {
     checks.push({
       code: "cursor_api_key_missing",
-      level: "warn",
-      message: "CURSOR_API_KEY is not set. Cursor runs may fail until authentication is configured.",
-      hint: "Set CURSOR_API_KEY in adapter env or run `agent login`.",
+      level: "info",
+      message: "CURSOR_API_KEY is not set (normal for local dev — use `agent login` as the same user as Paperclip).",
+      hint: "Run `agent login` once on this machine, or set HOME if Paperclip runs under a different OS user.",
     });
   }
 
@@ -187,7 +188,7 @@ export async function testEnvironment(
           level: "warn",
           message: "Cursor CLI is installed, but authentication is not ready.",
           ...(detail ? { detail } : {}),
-          hint: "Run `agent login` or configure CURSOR_API_KEY in adapter env/shell, then retry the probe.",
+          hint: "Run `agent login` as the same user that starts Paperclip (set HOME if needed). Optional: CURSOR_API_KEY for headless only.",
         });
       } else {
         checks.push({

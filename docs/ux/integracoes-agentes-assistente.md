@@ -1,5 +1,7 @@
 # Assistente de integrações — `/agentes` (web-next)
 
+Guia passo a passo (utilizador + agente Paperclip “Assistente Fluxo integrado”): [`guia-uso-agente-fluxo-paperclip.md`](./guia-uso-agente-fluxo-paperclip.md).
+
 ## Visão por acesso de utilizador
 
 - A app cliente usa **`RequireAuth`**: quem chega a `/agentes` **já tem token** em `sessionStorage` (o mesmo da home, caixa e copiloto).
@@ -19,6 +21,7 @@ O antigo “Passo 4” visível no cabeçalho foi **fundido** na mensagem “Cal
 
 ## Presets (`lib/domain/agents/integration-presets.ts`)
 
+- `receivables-followup` / `payables-optimization` — presets operacionais de AR/AP alinhados à API.
 - `cashflow-realized-ai` / `cashflow-projected-ai` — mesmo contrato que `/fluxo-real-ia` e `/fluxo-projetado-ia`.
 - `liquidity-forecast-review`, `bank-reconciliation-assist`, `cashflow-review`.
 - **Personalizado** — expõe `agent_key` e `task_type` editáveis.

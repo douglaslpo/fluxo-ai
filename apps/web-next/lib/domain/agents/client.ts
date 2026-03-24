@@ -1,5 +1,13 @@
 import { bearerHeaders, parseJsonResponse, type ApiResult } from "../http-result";
-import type { AgentDispatchResponse, AgentTaskResponse, CreateAgentTaskInput, RecommendedProvider } from "./types";
+import type {
+  AgentDispatchResponse,
+  AgentRunCallbackResponse,
+  AgentRunListItem,
+  AgentTaskListItem,
+  AgentTaskResponse,
+  CreateAgentTaskInput,
+  RecommendedProvider,
+} from "./types";
 
 export async function getRecommendedLlmProvider(
   apiBase: string,
@@ -56,4 +64,63 @@ export async function dispatchAgentTask(
     body: JSON.stringify(body),
   });
   return parseJsonResponse<AgentDispatchResponse>(res);
+}
+
+export async function listAgentTasks(
+  apiBase: string,
+  tenantId: string,
+  token: string,
+  options?: { limit?: number; statusFilter?: string },
+): Promise<ApiResult<AgentTaskListItem[]>> {
+  const limit = options?.limit ?? 8;
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (options?.statusFilter) params.set("status_filter", options.statusFilter);
+  const res = await fetch(`${apiBase}/v1/tenants/${tenantId}/agents/tasks?${params}`, {
+    headers: bearerHeaders(token),
+  });
+  return parseJsonResponse<AgentTaskListItem[]>(res);
+}
+
+export async function listAgentRuns(
+  apiBase: string,
+  tenantId: string,
+  token: string,
+  options?: { limit?: number; statusFilter?: string },
+): Promise<ApiResult<AgentRunListItem[]>> {
+  const limit = options?.limit ?? 6;
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (options?.statusFilter) params.set("status_filter", options.statusFilter);
+  const res = await fetch(`${apiBase}/v1/tenants/${tenantId}/agents/runs?${params}`, {
+    headers: bearerHeaders(token),
+  });
+  return parseJsonResponse<AgentRunListItem[]>(res);
+}
+
+export type PostAgentRunBody = {
+  agent_task_id: string;
+  status: "running" | "completed" | "failed";
+  output: Record<string, unknown>;
+  cost_usd?: number;
+};
+
+/**
+ * Grava um run como o callback faria — usa Bearer do utilizador (testes manuais na UI).
+ * O `task_id` na URL deve ser igual a `body.agent_task_id`.
+ */
+export async function postAgentRunWithUserToken(
+  apiBase: string,
+  token: string,
+  taskId: string,
+  body: PostAgentRunBody,
+): Promise<ApiResult<AgentRunCallbackResponse>> {
+  const idem = `web-test-${taskId}-${Date.now()}`;
+  const res = await fetch(`${apiBase}/v1/agents/tasks/${encodeURIComponent(taskId)}/runs`, {
+    method: "POST",
+    headers: {
+      ...bearerHeaders(token, true),
+      "X-Fluxo-Idempotency-Key": idem,
+    },
+    body: JSON.stringify(body),
+  });
+  return parseJsonResponse<AgentRunCallbackResponse>(res);
 }

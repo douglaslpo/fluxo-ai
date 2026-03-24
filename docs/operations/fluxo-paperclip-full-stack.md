@@ -33,13 +33,19 @@ Objetivo: **subir infraestrutura e aplicações em paralelo** para desenvolvimen
 
 ### 1) Paperclip — `paperclip/.env`
 
-Com o Postgres do profile **paperclip** (porta **5433**):
+**Mesmo Postgres que o Fluxo (porta 5432):** cria o role e a base `paperclip` no servidor onde já corre `fluxoai` (ver `infra/docker/postgres/setup-paperclip-db-on-fluxo-postgres.sh`), depois:
 
 ```env
-DATABASE_URL=postgres://paperclip:paperclip@127.0.0.1:5433/paperclip
+DATABASE_URL=postgres://paperclip:paperclip@127.0.0.1:5432/paperclip
 PORT=3100
 SERVE_UI=true
 BETTER_AUTH_SECRET=<gere um segredo longo aleatório>
+```
+
+**Postgres dedicado** (profile `paperclip`, porta **5433** no host):
+
+```env
+DATABASE_URL=postgres://paperclip:paperclip@127.0.0.1:5433/paperclip
 ```
 
 Execute migrações do Paperclip quando o projeto exigir (`pnpm --filter @paperclipai/db migrate` na pasta `paperclip/` — ver README do Paperclip).

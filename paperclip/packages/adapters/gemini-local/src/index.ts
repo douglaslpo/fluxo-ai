@@ -42,7 +42,7 @@ Use when:
 Don't use when:
 - You need webhook-style external invocation (use http or openclaw_gateway)
 - You only need a one-shot script without an AI coding agent loop (use process)
-- Gemini CLI is not installed on the machine that runs Paperclip
+- Neither \`gemini\` nor \`npx\` is available on the machine that runs Paperclip (default command \`gemini\` falls back to \`npx -y @google/gemini-cli\` when \`npx\` is in PATH)
 
 Core fields:
 - cwd (string, optional): default absolute working directory fallback for the agent process (created if missing when possible)
@@ -50,7 +50,7 @@ Core fields:
 - promptTemplate (string, optional): run prompt template
 - model (string, optional): Gemini model id. Default Paperclip: gemini-2.5-flash-lite. The literal value auto is mapped to flash-lite unless PAPERCLIP_GEMINI_LOCAL_MODEL_FALLBACK is set on the server.
 - sandbox (boolean, optional): run in sandbox mode (default: false, passes --sandbox=none)
-- command (string, optional): defaults to "gemini"
+- command (string, optional): defaults to "gemini" (if not in PATH, adapter tries \`npx -y @google/gemini-cli\`)
 - extraArgs (string[], optional): additional CLI args
 - env (object, optional): KEY=VALUE environment variables
 
@@ -63,4 +63,5 @@ Notes:
 - Sessions resume with --resume when stored session cwd matches the current cwd.
 - Paperclip auto-injects local skills into \`~/.gemini/skills/\` via symlinks, so the CLI can discover both credentials and skills in their natural location.
 - Authentication can use GEMINI_API_KEY / GOOGLE_API_KEY or local Gemini CLI login.
+- When \`gemini\` is not in PATH, the adapter runs \`npx -y @google/gemini-cli\` using the **same Node** as the Paperclip server (PATH prepends \`dirname(process.execPath)\`); the Gemini CLI and its deps require **Node 20+** (global Node 18 in /usr/bin would otherwise break with regex / invalid flags).
 `;

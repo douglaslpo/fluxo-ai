@@ -43,8 +43,25 @@ class Settings(BaseSettings):
         default=None,
         description="Segredo HMAC (mesmo formato do worker) no replay pela API.",
     )
+    cors_origins: str | None = Field(
+        default=None,
+        description=(
+            "Origens CORS permitidas (separadas por vírgula). "
+            "Se vazio, usa localhost/127.0.0.1 nas portas 3000 e 3001 (web-next e admin-web)."
+        ),
+    )
 
     model_config = SettingsConfigDict(env_prefix="FLUXO_", env_file=".env")
+
+    def cors_origins_list(self) -> list[str]:
+        if self.cors_origins and str(self.cors_origins).strip():
+            return [o.strip() for o in str(self.cors_origins).split(",") if o.strip()]
+        return [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3001",
+            "http://127.0.0.1:3001",
+        ]
 
 
 settings = Settings()

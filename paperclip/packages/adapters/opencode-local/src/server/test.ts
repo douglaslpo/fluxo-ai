@@ -8,8 +8,9 @@ import {
   asStringArray,
   parseObject,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   runChildProcess,
 } from "@paperclipai/adapter-utils/server-utils";
 import { discoverOpenCodeModels, ensureOpenCodeModelConfiguredAndAvailable } from "./models.js";
@@ -90,7 +91,8 @@ export async function testEnvironment(
     });
   }
 
-  const runtimeEnv = normalizeEnv(ensurePathInEnv({ ...process.env, ...env }));
+  const runtimeEnv = normalizeEnv(ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env })));
+  let resolvedCommand = command;
 
   const cwdInvalid = checks.some((check) => check.code === "opencode_cwd_invalid");
   if (cwdInvalid) {
@@ -102,11 +104,11 @@ export async function testEnvironment(
     });
   } else {
     try {
-      await ensureCommandResolvable(command, cwd, runtimeEnv);
+      resolvedCommand = await resolveLocalCliCommand(command, cwd, runtimeEnv, { defaultBinaryName: "opencode" });
       checks.push({
         code: "opencode_command_resolvable",
         level: "info",
-        message: `Command is executable: ${command}`,
+        message: `Command is executable: ${resolvedCommand}`,
       });
     } catch (err) {
       checks.push({
@@ -126,7 +128,7 @@ export async function testEnvironment(
 
   if (canRunProbe && configuredModel) {
     try {
-      const discovered = await discoverOpenCodeModels({ command, cwd, env: runtimeEnv });
+      const discovered = await discoverOpenCodeModels({ command: resolvedCommand, cwd, env: runtimeEnv });
       if (discovered.length > 0) {
         checks.push({
           code: "opencode_models_discovered",
@@ -162,7 +164,7 @@ export async function testEnvironment(
     }
   } else if (canRunProbe && !configuredModel) {
     try {
-      const discovered = await discoverOpenCodeModels({ command, cwd, env: runtimeEnv });
+      const discovered = await discoverOpenCodeModels({ command: resolvedCommand, cwd, env: runtimeEnv });
       if (discovered.length > 0) {
         checks.push({
           code: "opencode_models_discovered",
@@ -198,7 +200,7 @@ export async function testEnvironment(
     try {
       await ensureOpenCodeModelConfiguredAndAvailable({
         model: configuredModel,
-        command,
+        command: resolvedCommand,
         cwd,
         env: runtimeEnv,
       });
@@ -235,7 +237,7 @@ export async function testEnvironment(
     try {
       const probe = await runChildProcess(
         `opencode-envtest-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-        command,
+        resolvedCommand,
         args,
         {
           cwd,

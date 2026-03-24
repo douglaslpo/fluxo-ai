@@ -1,5 +1,8 @@
 import { inspectMigrations } from "./client.js";
+import { loadPaperclipMonorepoRootEnv } from "./load-paperclip-monorepo-env.js";
 import { resolveMigrationConnection } from "./migration-runtime.js";
+
+loadPaperclipMonorepoRootEnv(import.meta.url);
 
 const jsonMode = process.argv.includes("--json");
 

@@ -26,7 +26,9 @@ Plataforma SaaS multi-tenant para fluxo de caixa com agentes de IA especialistas
 
 ## Como iniciar (local)
 
-**Windows (recomendado):** duplo clique em `scripts/Fluxo-Local-Iniciar.cmd` — sobe Docker (Postgres, Redis, MinIO) e aplica **todas** as migrações SQL (`001`–`007`). Com API numa janela extra: `scripts\Fluxo-Local-Iniciar.cmd -ComApi`. Guia detalhado: [`docs/operations/fluxo-local-windows.md`](docs/operations/fluxo-local-windows.md).
+**Linux / macOS:** `./scripts/fluxo-local-iniciar.sh` — sobe Docker (Postgres, Redis, MinIO) e aplica **todas** as migrações SQL (`001`–`009`). API opcional: `./scripts/fluxo-local-iniciar.sh --with-api`. Guia: [`docs/operations/fluxo-local-linux.md`](docs/operations/fluxo-local-linux.md). Apps em paralelo (BD já pronto): `./scripts/fluxo-local-apps.sh`.
+
+**Windows (recomendado):** duplo clique em `scripts/Fluxo-Local-Iniciar.cmd` — sobe Docker (Postgres, Redis, MinIO) e aplica **todas** as migrações SQL (`001`–`009`). Com API numa janela extra: `scripts\Fluxo-Local-Iniciar.cmd -ComApi`. Guia detalhado: [`docs/operations/fluxo-local-windows.md`](docs/operations/fluxo-local-windows.md).
 
 **Só base de dados (script único):** `infra/docker/postgres/apply-all-migrations.ps1 -UseDockerExec` — lista editável no próprio script; ver [`infra/docker/postgres/MIGRATIONS.md`](infra/docker/postgres/MIGRATIONS.md).
 

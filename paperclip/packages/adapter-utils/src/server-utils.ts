@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { constants as fsConstants, promises as fs, type Dirent } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type {
   AdapterSkillEntry,
@@ -241,7 +242,7 @@ async function pathExists(candidate: string) {
   }
 }
 
-async function resolveCommandPath(command: string, cwd: string, env: NodeJS.ProcessEnv): Promise<string | null> {
+export async function resolveCommandPath(command: string, cwd: string, env: NodeJS.ProcessEnv): Promise<string | null> {
   const hasPathSeparator = command.includes("/") || command.includes("\\");
   if (hasPathSeparator) {
     const absolute = path.isAbsolute(command) ? command : path.resolve(cwd, command);
@@ -732,6 +733,146 @@ export async function ensureCommandResolvable(command: string, cwd: string, env:
     throw new Error(`Command is not executable: "${command}" (resolved: "${absolute}")`);
   }
   throw new Error(`Command not found in PATH: "${command}"`);
+}
+
+async function cliExecutableAccessible(candidate: string): Promise<boolean> {
+  try {
+    await fs.access(candidate, process.platform === "win32" ? fsConstants.F_OK : fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Prefer env.HOME when set so CLI paths match the interactive user when the Paperclip
+ * process runs under a different service account or stripped environment.
+ */
+function effectiveHome(env: NodeJS.ProcessEnv): string {
+  const fromEnv = typeof env.HOME === "string" ? env.HOME.trim() : "";
+  if (fromEnv.length > 0) return fromEnv;
+  return os.homedir();
+}
+
+function defaultAbsoluteCandidatesForBinary(name: string, env?: NodeJS.ProcessEnv): string[] {
+  const home = effectiveHome(env ?? process.env);
+  if (process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA ?? process.env.LocalAppData ?? "";
+    const appData = process.env.APPDATA ?? "";
+    return [
+      path.join(home, ".local", "bin", `${name}.exe`),
+      path.join(home, ".local", "bin", `${name}.cmd`),
+      path.join(home, ".local", "bin", `${name}.bat`),
+      path.join(home, ".cursor", "bin", `${name}.exe`),
+      path.join(home, ".cursor", "bin", `${name}.cmd`),
+      path.join(localAppData, "Programs", "cursor", "resources", "app", "bin", `${name}.exe`),
+      path.join(localAppData, "Programs", "cursor", "resources", "app", "bin", `${name}.cmd`),
+      path.join(appData, "npm", `${name}.cmd`),
+      path.join(appData, "npm", name),
+    ];
+  }
+  return [
+    path.join(home, ".local", "bin", name),
+    path.join(home, ".cursor", "bin", name),
+    path.join(home, ".local", "share", "cursor", "bin", name),
+    path.join(home, "bin", name),
+    path.join("/usr/local/bin", name),
+    path.join("/usr/bin", name),
+  ];
+}
+
+/**
+ * Prepends the same dirs users get from a login shell (e.g. ~/.local/bin) so
+ * local CLI installs resolve when the Paperclip process has a minimal PATH.
+ */
+export function augmentLocalCliPathInEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const home = effectiveHome(env);
+  const delimiter = process.platform === "win32" ? ";" : ":";
+  const extras: string[] = [];
+  if (process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA ?? process.env.LocalAppData;
+    if (localAppData && localAppData.length > 0) {
+      extras.push(path.join(localAppData, "Programs", "cursor", "resources", "app", "bin"));
+      extras.push(path.join(localAppData, "Programs", "cursor"));
+    }
+    const appData = process.env.APPDATA;
+    if (appData && appData.length > 0) {
+      extras.push(path.join(appData, "npm"));
+    }
+    extras.push(path.join(home, ".local", "bin"));
+    extras.push(path.join(home, ".cursor", "bin"));
+  } else {
+    extras.push(path.join(home, ".local", "bin"));
+    extras.push(path.join(home, ".cursor", "bin"));
+    extras.push(path.join(home, ".local", "share", "cursor", "bin"));
+    extras.push(path.join(home, "bin"));
+    extras.push("/usr/local/bin");
+    extras.push("/usr/bin");
+  }
+  const current = String(env.PATH ?? env.Path ?? "");
+  const prefix = extras.filter((p) => p.length > 0).join(delimiter);
+  if (!prefix) return env;
+  const next = current ? `${prefix}${delimiter}${current}` : prefix;
+  const out: NodeJS.ProcessEnv = { ...env, PATH: next };
+  if (process.platform === "win32") {
+    out.Path = next;
+  }
+  return out;
+}
+
+/**
+ * Resolves a CLI binary for local adapters: PATH lookup, then common install locations
+ * (e.g. ~/.local/bin) when `command` matches `defaultBinaryName`.
+ */
+export async function resolveLocalCliCommand(
+  command: string,
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  options: {
+    defaultBinaryName: string;
+    extraAbsoluteCandidates?: string[];
+  },
+): Promise<string> {
+  const resolved = await resolveCommandPath(command, cwd, env);
+  if (resolved) return resolved;
+
+  if (command.includes("/") || command.includes("\\")) {
+    await ensureCommandResolvable(command, cwd, env);
+    return command;
+  }
+
+  if (command === options.defaultBinaryName) {
+    const candidates = [
+      ...(options.extraAbsoluteCandidates ?? []),
+      ...defaultAbsoluteCandidatesForBinary(options.defaultBinaryName, env),
+    ];
+    for (const p of candidates) {
+      if (!p || p.length === 0) continue;
+      if (await cliExecutableAccessible(p)) return p;
+    }
+  }
+
+  await ensureCommandResolvable(command, cwd, env);
+  return command;
+}
+
+/**
+ * Resolves a user-configured CLI path (absolute, relative to cwd, or a bare name in PATH).
+ */
+export async function tryResolveExplicitCliPath(
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  raw: string,
+): Promise<string | null> {
+  const t = raw.trim();
+  if (!t) return null;
+  const hasSep = t.includes("/") || t.includes("\\");
+  if (hasSep) {
+    const abs = path.isAbsolute(t) ? t : path.resolve(cwd, t);
+    if (await cliExecutableAccessible(abs)) return abs;
+    return await resolveCommandPath(t, cwd, env);
+  }
+  return await resolveCommandPath(t, cwd, env);
 }
 
 export async function runChildProcess(

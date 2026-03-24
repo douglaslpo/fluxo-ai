@@ -14,7 +14,9 @@ import {
   ensureCommandResolvable,
   ensurePaperclipSkillSymlink,
   joinPromptSections,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveCommandPath,
   readPaperclipRuntimeSkillEntries,
   resolvePaperclipDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
@@ -38,6 +40,28 @@ const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 function hasNonEmptyEnvValue(env: Record<string, string>, key: string): boolean {
   const raw = env[key];
   return typeof raw === "string" && raw.trim().length > 0;
+}
+
+/**
+ * Coloca o diretório do `node` que executa o Paperclip no início do PATH.
+ * Em Linux com Node 18 em `/usr/bin` e o servidor em Node 20+ (ex. nvm), `npx -y @google/gemini-cli`
+ * usava o Node antigo e falhava com `Invalid regular expression flags` (regex `/v` exige Node 20+).
+ */
+function prependPaperclipNodeBinDir(env: NodeJS.ProcessEnv): void {
+  const binDir = path.dirname(process.execPath);
+  if (!binDir || binDir === ".") return;
+  const sep = path.delimiter;
+  const prependKey = (key: "PATH" | "Path") => {
+    const cur = env[key];
+    if (typeof cur !== "string" || cur.length === 0) return;
+    const parts = cur.split(sep).filter(Boolean);
+    if (parts.includes(binDir)) return;
+    env[key] = `${binDir}${sep}${cur}`;
+  };
+  prependKey("PATH");
+  if (process.platform === "win32") {
+    prependKey("Path");
+  }
 }
 
 function resolveGeminiBillingType(env: Record<string, string>): "api" | "subscription" {
@@ -319,8 +343,35 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     ),
   );
   const billingType = resolveGeminiBillingType(effectiveEnv);
-  const runtimeEnv = ensurePathInEnv(effectiveEnv);
-  await ensureCommandResolvable(command, cwd, runtimeEnv);
+  const runtimeEnv = ensurePathInEnv(augmentLocalCliPathInEnv(effectiveEnv));
+  prependPaperclipNodeBinDir(runtimeEnv);
+  const resolvedGeminiBinary = await resolveCommandPath(command, cwd, runtimeEnv);
+  let spawnCommand = command;
+  let spawnCliPrefixArgs: string[] = [];
+  if (!resolvedGeminiBinary) {
+    if (command === "gemini") {
+      const npxPath = await resolveCommandPath("npx", cwd, runtimeEnv);
+      if (npxPath) {
+        spawnCommand = "npx";
+        spawnCliPrefixArgs = ["-y", "@google/gemini-cli"];
+        await onLog(
+          "stderr",
+          `[paperclip] "gemini" not in PATH; running Gemini CLI via: ${spawnCommand} ${spawnCliPrefixArgs.join(" ")}\n`,
+        );
+      }
+    }
+  }
+  if (!resolvedGeminiBinary && spawnCliPrefixArgs.length === 0) {
+    await ensureCommandResolvable(command, cwd, runtimeEnv);
+  }
+
+  const spawnEnv: Record<string, string> = { ...env };
+  if (typeof runtimeEnv.PATH === "string" && runtimeEnv.PATH.length > 0) {
+    spawnEnv.PATH = runtimeEnv.PATH;
+  }
+  if (process.platform === "win32" && typeof runtimeEnv.Path === "string" && runtimeEnv.Path.length > 0) {
+    spawnEnv.Path = runtimeEnv.Path;
+  }
 
   const timeoutSec = asNumber(config.timeoutSec, 0);
   const graceSec = asNumber(config.graceSec, 20);
@@ -369,6 +420,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const commandNotes = (() => {
     const notes: string[] = ["Prompt is passed to Gemini via stdin for non-interactive execution."];
     notes.push("Added --approval-mode yolo for unattended execution.");
+    if (spawnCliPrefixArgs.length > 0) {
+      notes.push(`Gemini binary resolved via ${spawnCommand} ${spawnCliPrefixArgs.join(" ")} (gemini not in PATH).`);
+    }
     if (!instructionsFilePath) return notes;
     if (instructionsPrefix.length > 0) {
       notes.push(
@@ -433,26 +487,26 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   };
 
   const runAttempt = async (resumeSessionId: string | null) => {
-    const args = buildArgs(resumeSessionId);
+    const args = [...spawnCliPrefixArgs, ...buildArgs(resumeSessionId)];
     if (onMeta) {
       await onMeta({
         adapterType: "gemini_local",
-        command,
+        command: spawnCommand,
         cwd,
         commandNotes,
         commandArgs: args.map((value, index) => (
           index === args.length - 1 ? `<prompt ${prompt.length} chars>` : value
         )),
-        env: redactEnvForLogs(env),
+        env: redactEnvForLogs(spawnEnv),
         prompt,
         promptMetrics,
         context,
       });
     }
 
-    const proc = await runChildProcess(runId, command, args, {
+    const proc = await runChildProcess(runId, spawnCommand, args, {
       cwd,
-      env,
+      env: spawnEnv,
       stdin: prompt,
       timeoutSec,
       graceSec,

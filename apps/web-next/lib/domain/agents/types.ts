@@ -40,3 +40,43 @@ export type AgentDispatchResponse = {
   paperclip_response?: unknown;
   correlation_id: string;
 };
+
+/** Item de `GET /v1/tenants/{tenant_id}/agents/tasks`. */
+export type AgentTaskListItem = {
+  id: string;
+  tenant_id: string;
+  agent_key: string;
+  task_type: string;
+  status: string;
+  created_at: string;
+  total_runs: number;
+  total_cost_usd: string;
+  total_cost_brl: string;
+  currency: string;
+};
+
+/** Item de `GET /v1/tenants/{tenant_id}/agents/runs`. */
+export type AgentRunListItem = {
+  id: string;
+  tenant_id: string;
+  agent_task_id: string;
+  status: string;
+  output: Record<string, unknown>;
+  cost_usd: string;
+  cost_brl: string;
+  currency: string;
+  created_at: string;
+};
+
+/** Resposta de `POST /v1/agents/tasks/{task_id}/runs` (callback / teste com Bearer). */
+export type AgentRunCallbackResponse = {
+  id: string;
+  tenant_id: string;
+  agent_task_id: string;
+  status: string;
+  output: Record<string, unknown>;
+  cost_usd: string;
+  cost_brl: string;
+  currency: string;
+  created_at: string;
+};

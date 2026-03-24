@@ -64,7 +64,7 @@ Isto vai:
 
 - Executar `docker compose` em `infra/docker` (Postgres, Redis, MinIO).
 - Esperar o Postgres ficar pronto.
-- Correr **`apply-all-migrations.ps1`** (todas as migrações **001–007**).
+- Correr **`apply-all-migrations.ps1`** (todas as migrações **001–009**).
 
 **Com API numa janela nova:**
 
@@ -196,6 +196,6 @@ Ver `README.md` na raiz — script Windows em `paperclip/scripts/...` com Postgr
 |----------|--------|
 | `scripts/Fluxo-Local-Iniciar.cmd` | Atalho duplo clique |
 | `scripts/fluxo-local-iniciar.ps1` | Orquestra Docker + migrações |
-| `infra/docker/postgres/apply-all-migrations.ps1` | Aplica **001–007** em ordem |
+| `infra/docker/postgres/apply-all-migrations.ps1` | Aplica **001–009** em ordem |
 | `infra/docker/postgres/MIGRATIONS.md` | Lista de migrações e como evoluir |
 | `README.md` (raiz) | Visão geral do projeto |

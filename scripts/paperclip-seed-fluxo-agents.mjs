@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
- * Cria agentes no Paperclip (local_trusted) com adapter Cursor CLI.
+ * Cria agentes no Paperclip (local_trusted) com adapter por defeito **cursor** ou **gemini_local**.
  *
- * Requisitos:
+ * Requisitos (adapter cursor):
  * - Paperclip a correr (ex.: http://127.0.0.1:3100), modo local_trusted
- * - Cursor CLI `agent` no PATH; CURSOR_API_KEY ou `agent login` (teste na UI: "test now")
+ * - Cursor CLI `agent` no PATH; `agent login` na mesma máquina/conta que o Paperclip (opcional CURSOR_API_KEY)
+ *
+ * Requisitos (adapter gemini_local — só Gemini, sem Cursor CLI):
+ * - `GEMINI_API_KEY` ou `GOOGLE_API_KEY` no ambiente do Paperclip, ou `gemini login`; ver adapter gemini_local.
+ * - Defina `FLUXO_PAPERCLIP_DEFAULT_ADAPTER=gemini_local` ou `"defaultAdapterType": "gemini_local"` no manifesto.
  *
  * Uso (na raiz do repo Apresentar):
  *   node scripts/paperclip-seed-fluxo-agents.mjs
@@ -52,12 +56,20 @@ async function fetchJson(path, options = {}) {
   return data;
 }
 
-function buildBody(def) {
+function buildBody(def, defaultAdapterType) {
   const instructionsFile = def.instructionsFile;
   const fullInstructions = join(WORKSPACE_ROOT, instructionsFile);
   if (!existsSync(fullInstructions)) {
     console.warn(`[warn] Ficheiro de instruções em falta (criação pode falhar na UI): ${fullInstructions}`);
   }
+
+  const instructionsFilePath = instructionsFile.replace(/\\/g, "/");
+  const adapterConfig = {
+    cwd: WORKSPACE_ROOT,
+    model: "auto",
+    instructionsFilePath,
+    ...(def.adapterConfig && typeof def.adapterConfig === "object" ? def.adapterConfig : {}),
+  };
 
   return {
     name: def.name,
@@ -65,12 +77,9 @@ function buildBody(def) {
     title: def.title ?? null,
     icon: def.icon ?? null,
     capabilities: def.capabilities ?? null,
-    adapterType: "cursor",
-    adapterConfig: {
-      cwd: WORKSPACE_ROOT,
-      model: "auto",
-      instructionsFilePath: instructionsFile.replace(/\\/g, "/"),
-    },
+    adapterType:
+      typeof def.adapterType === "string" && def.adapterType.trim().length > 0 ? def.adapterType.trim() : defaultAdapterType,
+    adapterConfig,
     metadata: def.metadata ?? null,
     budgetMonthlyCents: 0,
   };
@@ -86,6 +95,13 @@ async function main() {
   if (!Array.isArray(definitions) || definitions.length === 0) {
     throw new Error("Manifest sem array 'agents'");
   }
+  const defaultAdapterType =
+    (typeof raw.defaultAdapterType === "string" && raw.defaultAdapterType.trim().length > 0
+      ? raw.defaultAdapterType.trim()
+      : null) ||
+    (process.env.FLUXO_PAPERCLIP_DEFAULT_ADAPTER || "").trim() ||
+    "cursor";
+  console.log(`[info] Adapter por defeito (novos agentes): ${defaultAdapterType}`);
 
   const companies = await fetchJson("/api/companies");
   if (!Array.isArray(companies) || companies.length === 0) {
@@ -127,7 +143,7 @@ async function main() {
       continue;
     }
 
-    const body = buildBody(def);
+    const body = buildBody(def, defaultAdapterType);
     const agent = await fetchJson(`/api/companies/${companyId}/agents`, {
       method: "POST",
       body: JSON.stringify(body),
@@ -139,7 +155,11 @@ async function main() {
   }
 
   console.log(`\nResumo: ${created} criados, ${skipped} ignorados. Empresa: ${company.name} [${company.issuePrefix}]`);
-  console.log("Na UI: Agent → Cursor CLI → configure CURSOR_API_KEY ou agent login → “test now”.");
+  if (defaultAdapterType === "gemini_local") {
+    console.log("Na UI: Agent → Gemini CLI → GEMINI_API_KEY no servidor ou `gemini login` → “test now”.");
+  } else {
+    console.log("Na UI: Agent → Cursor CLI → `agent login` (mesmo user que o Paperclip) → “test now”.");
+  }
 }
 
 main().catch((err) => {

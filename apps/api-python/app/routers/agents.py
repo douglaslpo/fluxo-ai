@@ -1,6 +1,7 @@
 import json
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 
@@ -384,8 +385,9 @@ def list_agent_tasks(
     with conn.cursor() as cur:
         cur.execute(query, tuple(params))
         rows = cur.fetchall()
+    rate = Decimal(str(settings.brl_exchange_rate))
     for row in rows:
-        row["total_cost_brl"] = row["total_cost_usd"] * settings.brl_exchange_rate
+        row["total_cost_brl"] = Decimal(str(row["total_cost_usd"] or 0)) * rate
         row["currency"] = "BRL"
     return [AgentTaskListItemResponse(**row) for row in rows]
 
@@ -663,6 +665,11 @@ def run_playbook(
 
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playbook ativo nao encontrado")
 
+    payload_template = playbook["payload_template"] or {}
+    if not isinstance(payload_template, dict):
+        payload_template = {}
+    playbook_preset_key = payload_template.get("playbookPresetKey") or payload_template.get("presetKey")
+
     task = _create_task_from_values(
         conn=conn,
         tenant_id=tenant_id,
@@ -674,12 +681,14 @@ def run_playbook(
         micro_area=playbook["micro_area"],
         retrieval_query=playbook["retrieval_query"],
         payload={
-            **(playbook["payload_template"] or {}),
+            **payload_template,
+            "playbookPresetKey": playbook_preset_key,
             "playbook": {
                 "id": str(playbook["id"]),
                 "name": playbook["name"],
                 "sector": playbook["sector"],
                 "marketSegment": playbook["market_segment"],
+                "presetKey": playbook_preset_key,
             },
         },
     )
@@ -778,7 +787,12 @@ def create_playbook_from_preset(
 
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Preset nao encontrado")
 
-    base_template = {"presetKey": preset["key"], "genericMode": True}
+    # Backward-compat: manter presetKey enquanto padronizamos playbookPresetKey no executor.
+    base_template = {
+        "presetKey": preset["key"],
+        "playbookPresetKey": preset["key"],
+        "genericMode": True,
+    }
     extras = PLAYBOOK_PRESET_PAYLOAD_EXTRAS.get(preset["key"], {})
     merged_template = {**base_template, **extras}
 

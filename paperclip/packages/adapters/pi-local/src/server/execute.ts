@@ -12,9 +12,10 @@ import {
   joinPromptSections,
   redactEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
   ensurePaperclipSkillSymlink,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   readPaperclipRuntimeSkillEntries,
   resolvePaperclipDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
@@ -198,17 +199,18 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     env.PAPERCLIP_API_KEY = authToken;
   }
   
+  const mergedEnv = ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env }));
+  const spawnCommand = await resolveLocalCliCommand(command, cwd, mergedEnv, { defaultBinaryName: "pi" });
   const runtimeEnv = Object.fromEntries(
-    Object.entries(ensurePathInEnv({ ...process.env, ...env })).filter(
+    Object.entries(mergedEnv).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string",
     ),
   );
-  await ensureCommandResolvable(command, cwd, runtimeEnv);
 
   // Validate model is available before execution
   await ensurePiModelConfiguredAndAvailable({
     model,
-    command,
+    command: spawnCommand,
     cwd,
     env: runtimeEnv,
   });
@@ -365,7 +367,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (onMeta) {
       await onMeta({
         adapterType: "pi_local",
-        command,
+        command: spawnCommand,
         cwd,
         commandNotes,
         commandArgs: args,
@@ -399,7 +401,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       }
     };
 
-    const proc = await runChildProcess(runId, command, args, {
+    const proc = await runChildProcess(runId, spawnCommand, args, {
       cwd,
       env: runtimeEnv,
       timeoutSec,

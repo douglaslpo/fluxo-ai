@@ -10,8 +10,9 @@ import {
   asStringArray,
   parseObject,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   runChildProcess,
 } from "@paperclipai/adapter-utils/server-utils";
 import path from "node:path";
@@ -78,13 +79,13 @@ export async function testEnvironment(
   for (const [key, value] of Object.entries(envConfig)) {
     if (typeof value === "string") env[key] = value;
   }
-  const runtimeEnv = ensurePathInEnv({ ...process.env, ...env });
+  const runtimeEnv = ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env }));
   try {
-    await ensureCommandResolvable(command, cwd, runtimeEnv);
+    const resolved = await resolveLocalCliCommand(command, cwd, runtimeEnv, { defaultBinaryName: "claude" });
     checks.push({
       code: "claude_command_resolvable",
       level: "info",
-      message: `Command is executable: ${command}`,
+      message: `Command is executable: ${resolved}`,
     });
   } catch (err) {
     checks.push({

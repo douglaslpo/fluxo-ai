@@ -12,6 +12,7 @@ import type { CashForecastDetail, CashForecastSummary } from "../../lib/domain/f
 import { bearerHeaders } from "../../lib/domain/http-result";
 import { formatBrlCompact } from "../../lib/format-brl";
 import { triggerPrintLiquiditySummary } from "../../lib/fluxo-print-summary";
+import { AgentIntegrationsHomeCard } from "../integrations/AgentIntegrationsHomeCard";
 
 type TenantRow = { id: string; name: string; slug: string };
 
@@ -119,15 +120,23 @@ function KpiChip({
 
 export type HomeLiquidityDashboardProps = {
   apiBase: string;
+  /** Só preenchido quando o tenant foi validado contra `GET /v1/tenants/my` do utilizador. */
   tenantId: string;
   token: string;
+  /** False até completar o primeiro carregamento da lista de empresas do utilizador (evita dados com tenant obsoleto). */
+  tenantBootstrapDone?: boolean;
 };
 
 /**
  * Painel tipo “funil” adaptado ao domínio de caixa: leitura em 4 passos + KPIs.
  * Dados sempre do tenant atual (API já isola por tenant_id).
  */
-export function HomeLiquidityDashboard({ apiBase, tenantId, token }: HomeLiquidityDashboardProps) {
+export function HomeLiquidityDashboard({
+  apiBase,
+  tenantId,
+  token,
+  tenantBootstrapDone = true,
+}: HomeLiquidityDashboardProps) {
   const [projection, setProjection] = useState<CashProjection | null>(null);
   const [savedForecasts, setSavedForecasts] = useState<CashForecastSummary[]>([]);
   const [compareForecastId, setCompareForecastId] = useState("");
@@ -211,7 +220,7 @@ export function HomeLiquidityDashboard({ apiBase, tenantId, token }: HomeLiquidi
     if (!savedForecasts.some((f) => f.id === compareForecastId)) setCompareForecastId("");
   }, [savedForecasts, compareForecastId]);
 
-  if (!token || !tenantId) {
+  if (!token) {
     return (
       <section
         id="painel-liquidez"
@@ -243,6 +252,41 @@ export function HomeLiquidityDashboard({ apiBase, tenantId, token }: HomeLiquidi
             </span>
           ))}
         </div>
+      </section>
+    );
+  }
+
+  if (!tenantBootstrapDone) {
+    return (
+      <section
+        id="painel-liquidez"
+        className="scroll-mt-28 rounded-2xl border border-slate-200/90 bg-white px-4 py-8 shadow-sm sm:px-6"
+        aria-label="A carregar empresas"
+      >
+        <p className="text-center text-sm font-medium text-slate-600">A carregar empresas do seu utilizador…</p>
+        <p className="mx-auto mt-2 max-w-md text-center text-xs text-slate-500">
+          O tenant ativo só é aplicado depois de confirmar o acesso em <strong>GET /v1/tenants/my</strong>.
+        </p>
+      </section>
+    );
+  }
+
+  if (!tenantId) {
+    return (
+      <section
+        id="painel-liquidez"
+        className="scroll-mt-28 rounded-2xl border border-amber-200/90 bg-amber-50/60 px-4 py-6 shadow-sm sm:px-6"
+        aria-label="Sem empresa ativa"
+      >
+        <p className="text-center text-sm font-semibold text-amber-950">Nenhuma empresa ativa para este utilizador</p>
+        <p className="mx-auto mt-2 max-w-md text-center text-xs text-amber-900/90">
+          O utilizador autenticado não tem nenhum tenant em <code className="rounded bg-amber-100 px-1 text-[11px]">/v1/tenants/my</code>.
+          Peça a um administrador para o associar a uma empresa ou{" "}
+          <Link href="/entrada" className="font-semibold text-brand-800 underline">
+            abra Conta e empresa
+          </Link>
+          .
+        </p>
       </section>
     );
   }
@@ -326,6 +370,20 @@ export function HomeLiquidityDashboard({ apiBase, tenantId, token }: HomeLiquidi
             {loading ? "A atualizar…" : "Atualizar"}
           </button>
           <Link
+            href="/fluxo-real-ia"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm hover:border-brand-200 hover:bg-brand-50"
+            title="Copiloto com os números deste painel — caixa realizado e IA"
+          >
+            Caixa + IA
+          </Link>
+          <Link
+            href="/agentes"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm hover:border-brand-200 hover:bg-brand-50"
+            title="Criar tarefa e enviar ao Paperclip"
+          >
+            Integrações
+          </Link>
+          <Link
             href="/fluxo-projetado-ia"
             className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-700"
           >
@@ -343,6 +401,8 @@ export function HomeLiquidityDashboard({ apiBase, tenantId, token }: HomeLiquidi
           ) : null}
         </div>
       </div>
+
+      <AgentIntegrationsHomeCard apiBase={apiBase} tenantId={tenantId} token={token} refreshTick={refreshTick} />
 
       {error ? <p className="mt-3 text-sm text-rose-700 print:hidden">{error}</p> : null}
 

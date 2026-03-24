@@ -14,13 +14,13 @@ Este modulo define os contratos de integração entre a plataforma Fluxo AI e o 
 
 ## Ambiente local ativo (status atual)
 
-- Paperclip ativo em `http://127.0.0.1:3101`
-- API base para integração local: `http://127.0.0.1:3101/api`
-- Healthcheck: `http://127.0.0.1:3101/api/health`
+- Paperclip local: `http://127.0.0.1:<PORT>` (padrão `3100`, conforme `paperclip/.env`)
+- API base para integração local: `http://127.0.0.1:<PORT>/api`
+- Healthcheck: `http://127.0.0.1:<PORT>/api/health`
 
 ## Configuracao recomendada na API Python
 
-- `FLUXO_PAPERCLIP_API_BASE_URL=http://127.0.0.1:3101/api`
+- `FLUXO_PAPERCLIP_API_BASE_URL=http://127.0.0.1:3100/api` (ajuste se `PORT` do Paperclip for diferente)
 - `FLUXO_PAPERCLIP_AGENT_ID=<uuid-do-agente-no-paperclip>`
 - (Opcional no front) `NEXT_PUBLIC_FLUXO_PAPERCLIP_AGENT_ID=<mesmo-uuid>` em `apps/web-next/.env.local` — a página `/agentes` envia o ID no dispatch sem precisar colar no browser a cada sessão
 - `FLUXO_PAPERCLIP_AGENT_JWT=<token-gerado-no-onboard>` (obrigatorio fora de `local_trusted`)

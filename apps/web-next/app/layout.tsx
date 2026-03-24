@@ -15,6 +15,9 @@ export const metadata: Metadata = {
   title: "Fluxo — Caixa e decisões",
   description:
     "Fluxo de caixa para o seu negócio: entradas, saídas, títulos e visão de liquidez. Assistente inteligente e automações opcionais.",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

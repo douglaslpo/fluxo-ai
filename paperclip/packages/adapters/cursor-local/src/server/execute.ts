@@ -11,9 +11,11 @@ import {
   buildPaperclipEnv,
   redactEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
   ensurePaperclipSkillSymlink,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
+  tryResolveExplicitCliPath,
   readPaperclipRuntimeSkillEntries,
   resolvePaperclipDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
@@ -40,6 +42,31 @@ function firstNonEmptyLine(text: string): string {
 function hasNonEmptyEnvValue(env: Record<string, string>, key: string): boolean {
   const raw = env[key];
   return typeof raw === "string" && raw.trim().length > 0;
+}
+
+function isCursorCliAuthFailure(stderr: string, stdout: string): boolean {
+  const combined = `${stderr}\n${stdout}`.toLowerCase();
+  return (
+    combined.includes("authentication required") ||
+    combined.includes("please run 'agent login'") ||
+    combined.includes("please run \"agent login\"") ||
+    combined.includes("run 'agent login' first") ||
+    combined.includes("set cursor_api_key")
+  );
+}
+
+/** Dica quando o stderr do `agent` indica falta de sessão/API key (IDE logada ≠ CLI autenticado). */
+function appendCursorCliAuthHint(baseMessage: string): string {
+  const hint =
+    "[paperclip] Autenticação do CLI Cursor: o comando `agent` usa sessão própria. " +
+    "No terminal, como o mesmo utilizador que inicia o Paperclip, execute `agent login` uma vez " +
+    "(conta Cursor pessoal gratuita — não precisa de Team nem de Admin API Key), " +
+    "ou defina `CURSOR_API_KEY` no ambiente do servidor (headless/CI). " +
+    "O `GEMINI_API_KEY` do repositório não substitui esta autenticação. " +
+    "Se quiser só Gemini sem Cursor CLI, altere o agente no Paperclip para o adapter **gemini_local** " +
+    "(e `GEMINI_API_KEY` / `GOOGLE_API_KEY` no processo do servidor), ou volte a correr o seed com " +
+    "`FLUXO_PAPERCLIP_DEFAULT_ADAPTER=gemini_local`.";
+  return `${baseMessage}\n\n${hint}`;
 }
 
 function resolveCursorBillingType(env: Record<string, string>): "api" | "subscription" {
@@ -179,7 +206,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         (value): value is Record<string, unknown> => typeof value === "object" && value !== null,
       )
     : [];
-  const configuredCwd = asString(config.cwd, "");
+  const configuredCwd = asString(config.cwd, "").trim();
   const useConfiguredInsteadOfAgentHome = workspaceSource === "agent_home" && configuredCwd.length > 0;
   const effectiveWorkspaceCwd = useConfiguredInsteadOfAgentHome ? "" : workspaceCwd;
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
@@ -263,14 +290,60 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   if (!hasExplicitApiKey && authToken) {
     env.PAPERCLIP_API_KEY = authToken;
   }
+  /**
+   * Opcional: CURSOR_API_KEY (headless). Uso típico é `agent login`; repassar do processo do servidor
+   * se a chave existir em paperclip/.env ou na raiz do monorepo.
+   */
+  if (!hasNonEmptyEnvValue(env, "CURSOR_API_KEY")) {
+    const fromProc =
+      typeof process.env.CURSOR_API_KEY === "string" && process.env.CURSOR_API_KEY.trim().length > 0
+        ? process.env.CURSOR_API_KEY.trim()
+        : null;
+    if (fromProc) {
+      env.CURSOR_API_KEY = fromProc;
+    }
+  }
   const effectiveEnv = Object.fromEntries(
     Object.entries({ ...process.env, ...env }).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string",
     ),
   );
   const billingType = resolveCursorBillingType(effectiveEnv);
-  const runtimeEnv = ensurePathInEnv(effectiveEnv);
-  await ensureCommandResolvable(command, cwd, runtimeEnv);
+  const runtimeEnv = ensurePathInEnv(augmentLocalCliPathInEnv(effectiveEnv));
+  const cursorAgentOverride =
+    asString(config.cursorAgentPath, "").trim() ||
+    (typeof effectiveEnv.CURSOR_AGENT_BIN === "string" ? effectiveEnv.CURSOR_AGENT_BIN.trim() : "") ||
+    (typeof effectiveEnv.PAPERCLIP_CURSOR_AGENT_BIN === "string"
+      ? effectiveEnv.PAPERCLIP_CURSOR_AGENT_BIN.trim()
+      : "");
+
+  let spawnCommand: string;
+  if (cursorAgentOverride.length > 0) {
+    const explicit = await tryResolveExplicitCliPath(cwd, runtimeEnv, cursorAgentOverride);
+    if (!explicit) {
+      throw new Error(
+        `Cursor adapter: cursorAgentPath / CURSOR_AGENT_BIN is set but not executable: "${cursorAgentOverride}".`,
+      );
+    }
+    spawnCommand = explicit;
+  } else {
+    try {
+      spawnCommand = await resolveLocalCliCommand(command, cwd, runtimeEnv, { defaultBinaryName: "agent" });
+    } catch (err) {
+      const base = err instanceof Error ? err.message : String(err);
+      throw new Error(
+        `${base} Install the Cursor CLI: curl https://cursor.com/install -fsS | bash, or set env CURSOR_AGENT_BIN (or adapterConfig.cursorAgentPath) to the full path of the agent binary. Ensure the Paperclip process has HOME set to your user directory if the CLI is under that home.`,
+        { cause: err },
+      );
+    }
+  }
+  const spawnEnv: Record<string, string> = { ...env };
+  if (typeof runtimeEnv.PATH === "string" && runtimeEnv.PATH.length > 0) {
+    spawnEnv.PATH = runtimeEnv.PATH;
+  }
+  if (process.platform === "win32" && typeof runtimeEnv.Path === "string" && runtimeEnv.Path.length > 0) {
+    spawnEnv.Path = runtimeEnv.Path;
+  }
 
   const timeoutSec = asNumber(config.timeoutSec, 0);
   const graceSec = asNumber(config.graceSec, 20);
@@ -295,27 +368,62 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     );
   }
 
-  const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
-  const instructionsDir = instructionsFilePath ? `${path.dirname(instructionsFilePath)}/` : "";
+  /** Prefer adapterConfig.cwd (repo root from seed) so paths like .agents/skills/... resolve even when process cwd differs. */
+  const instructionBase = configuredCwd.length > 0 ? configuredCwd : cwd;
+  const fluxoRootFromEnv =
+    typeof process.env.FLUXO_WORKSPACE_ROOT === "string" && process.env.FLUXO_WORKSPACE_ROOT.trim().length > 0
+      ? process.env.FLUXO_WORKSPACE_ROOT.trim()
+      : "";
+
+  const instructionsFilePathRaw = asString(config.instructionsFilePath, "").trim();
+  let instructionsFilePath = "";
+  let instructionsDir = "";
   let instructionsPrefix = "";
   let instructionsChars = 0;
-  if (instructionsFilePath) {
-    try {
-      const instructionsContents = await fs.readFile(instructionsFilePath, "utf8");
-      instructionsPrefix =
-        `${instructionsContents}\n\n` +
-        `The above agent instructions were loaded from ${instructionsFilePath}. ` +
-        `Resolve any relative file references from ${instructionsDir}.\n\n`;
-      instructionsChars = instructionsPrefix.length;
+  if (instructionsFilePathRaw) {
+    const candidates: string[] = [];
+    if (path.isAbsolute(instructionsFilePathRaw)) {
+      candidates.push(instructionsFilePathRaw);
+    } else {
+      candidates.push(path.resolve(instructionBase, instructionsFilePathRaw));
+      const fromCwd = path.resolve(cwd, instructionsFilePathRaw);
+      const fromBase = path.resolve(instructionBase, instructionsFilePathRaw);
+      if (fromCwd !== fromBase) {
+        candidates.push(fromCwd);
+      }
+      if (fluxoRootFromEnv) {
+        const fromFluxo = path.resolve(fluxoRootFromEnv, instructionsFilePathRaw);
+        if (!candidates.includes(fromFluxo)) {
+          candidates.push(fromFluxo);
+        }
+      }
+    }
+
+    let lastErr: unknown;
+    for (const candidate of candidates) {
+      try {
+        const instructionsContents = await fs.readFile(candidate, "utf8");
+        instructionsFilePath = candidate;
+        instructionsDir = `${path.dirname(instructionsFilePath)}/`;
+        instructionsPrefix =
+          `${instructionsContents}\n\n` +
+          `The above agent instructions were loaded from ${instructionsFilePath}. ` +
+          `Resolve any relative file references from ${instructionsDir}.\n\n`;
+        instructionsChars = instructionsPrefix.length;
+        await onLog(
+          "stdout",
+          `[paperclip] Loaded agent instructions file: ${instructionsFilePath}\n`,
+        );
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (!instructionsFilePath) {
+      const reason = lastErr instanceof Error ? lastErr.message : String(lastErr);
       await onLog(
         "stdout",
-        `[paperclip] Loaded agent instructions file: ${instructionsFilePath}\n`,
-      );
-    } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
-      await onLog(
-        "stdout",
-        `[paperclip] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
+        `[paperclip] Warning: could not read agent instructions file "${instructionsFilePathRaw}" (tried: ${candidates.join(", ")}): ${reason}\n`,
       );
     }
   }
@@ -325,7 +433,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       notes.push("Auto-added --yolo to bypass interactive prompts.");
     }
     notes.push("Prompt is piped to Cursor via stdin.");
-    if (!instructionsFilePath) return notes;
+    if (!instructionsFilePathRaw) return notes;
     if (instructionsPrefix.length > 0) {
       notes.push(
         `Loaded agent instructions from ${instructionsFilePath}`,
@@ -334,7 +442,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       return notes;
     }
     notes.push(
-      `Configured instructionsFilePath ${instructionsFilePath}, but file could not be read; continuing without injected instructions.`,
+      `Configured instructionsFilePath ${instructionsFilePathRaw}, but file could not be read; continuing without injected instructions.`,
     );
     return notes;
   })();
@@ -387,11 +495,11 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (onMeta) {
       await onMeta({
         adapterType: "cursor",
-        command,
+        command: spawnCommand,
         cwd,
         commandNotes,
         commandArgs: args,
-        env: redactEnvForLogs(env),
+        env: redactEnvForLogs(spawnEnv),
         prompt,
         promptMetrics,
         context,
@@ -422,9 +530,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       }
     };
 
-    const proc = await runChildProcess(runId, command, args, {
+    const proc = await runChildProcess(runId, spawnCommand, args, {
       cwd,
-      env,
+      env: spawnEnv,
       timeoutSec,
       graceSec,
       stdin: prompt,
@@ -482,10 +590,16 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       : null;
     const parsedError = typeof attempt.parsed.errorMessage === "string" ? attempt.parsed.errorMessage.trim() : "";
     const stderrLine = firstNonEmptyLine(attempt.proc.stderr);
-    const fallbackErrorMessage =
+    let fallbackErrorMessage =
       parsedError ||
       stderrLine ||
       `Cursor exited with code ${attempt.proc.exitCode ?? -1}`;
+    if (
+      (attempt.proc.exitCode ?? 0) !== 0 &&
+      isCursorCliAuthFailure(attempt.proc.stderr, attempt.proc.stdout)
+    ) {
+      fallbackErrorMessage = appendCursorCliAuthHint(fallbackErrorMessage);
+    }
 
     return {
       exitCode: attempt.proc.exitCode,

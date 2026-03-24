@@ -11,9 +11,10 @@ import {
   buildPaperclipEnv,
   redactEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
   ensurePaperclipSkillSymlink,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   readPaperclipRuntimeSkillEntries,
   resolvePaperclipDesiredSkillNames,
   renderTemplate,
@@ -379,8 +380,15 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     ),
   );
   const billingType = resolveCodexBillingType(effectiveEnv);
-  const runtimeEnv = ensurePathInEnv(effectiveEnv);
-  await ensureCommandResolvable(command, cwd, runtimeEnv);
+  const runtimeEnv = ensurePathInEnv(augmentLocalCliPathInEnv(effectiveEnv));
+  const spawnCommand = await resolveLocalCliCommand(command, cwd, runtimeEnv, { defaultBinaryName: "codex" });
+  const spawnEnv: Record<string, string> = { ...env };
+  if (typeof runtimeEnv.PATH === "string" && runtimeEnv.PATH.length > 0) {
+    spawnEnv.PATH = runtimeEnv.PATH;
+  }
+  if (process.platform === "win32" && typeof runtimeEnv.Path === "string" && runtimeEnv.Path.length > 0) {
+    spawnEnv.Path = runtimeEnv.Path;
+  }
 
   const timeoutSec = asNumber(config.timeoutSec, 0);
   const graceSec = asNumber(config.graceSec, 20);
@@ -486,23 +494,23 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (onMeta) {
       await onMeta({
         adapterType: "codex_local",
-        command,
+        command: spawnCommand,
         cwd,
         commandNotes,
         commandArgs: args.map((value, idx) => {
           if (idx === args.length - 1 && value !== "-") return `<prompt ${prompt.length} chars>`;
           return value;
         }),
-        env: redactEnvForLogs(env),
+        env: redactEnvForLogs(spawnEnv),
         prompt,
         promptMetrics,
         context,
       });
     }
 
-    const proc = await runChildProcess(runId, command, args, {
+    const proc = await runChildProcess(runId, spawnCommand, args, {
       cwd,
-      env,
+      env: spawnEnv,
       stdin: prompt,
       timeoutSec,
       graceSec,

@@ -14,6 +14,24 @@ export type AgentIntegrationPreset = {
 
 export const AGENT_INTEGRATION_PRESETS: AgentIntegrationPreset[] = [
   {
+    id: "receivables-followup",
+    label: "Acompanhamento de recebíveis",
+    description: "Monitoramento de recebíveis e priorização de cobrança preventiva.",
+    agentKey: "receivables-specialist",
+    taskType: "receivables_followup",
+    retrievalQuery: "inadimplencia e carteira de recebiveis",
+    microArea: "contas_a_receber",
+  },
+  {
+    id: "payables-optimization",
+    label: "Otimização de pagamentos",
+    description: "Planejamento de pagamentos para reduzir risco de caixa e custos financeiros.",
+    agentKey: "payables-specialist",
+    taskType: "payables_optimization",
+    retrievalQuery: "compromissos e calendario de pagamentos",
+    microArea: "contas_a_pagar",
+  },
+  {
     id: "cashflow-realized-ai",
     label: "Copiloto — caixa realizado (IA)",
     description: "Mesmo fluxo da página Caixa + IA: tesouraria sobre movimentos já confirmados.",
@@ -62,7 +80,7 @@ export const AGENT_INTEGRATION_PRESETS: AgentIntegrationPreset[] = [
     id: "financial-operations-review",
     label: "Operações financeiras (expert)",
     description:
-      "Skill financial-operations-expert: saúde financeira, caixa, impostos e P&L — use com agente Paperclip que carrega esse SKILL.md.",
+      "Análise ampla de saúde financeira, caixa, impostos e P&L — para equipas que ativaram o perfil «operações financeiras» no assistente.",
     agentKey: "financial-operations-expert",
     taskType: "financial_operations_review",
     retrievalQuery: "financeiro lucro caixa impostos bookkeeping receita despesa",

@@ -55,11 +55,17 @@ if (
 /**
  * Monorepo Fluxo: cwd típico `paperclip/server` → raiz do repo em `../../.env`.
  * Não usamos `loadDotenv` completo aqui: um `GEMINI_API_KEY=` vazio em `paperclip/.env`
- * já definia a variável e impedia o merge. Só copiamos chaves Gemini/Google da raiz quando
+ * já definia a variável e impedia o merge. Só copiamos chaves Gemini/Google/Cursor da raiz quando
  * o processo ainda não tem valor **não vazio**.
  */
 const GRANDPARENT_ENV_PATH = resolve(process.cwd(), "..", "..", ".env");
-const GEMINI_ENV_KEYS = ["GEMINI_API_KEY", "GOOGLE_API_KEY"] as const;
+/** Chaves copiadas da raiz do monorepo (ex. Fluxo) quando o processo ainda não tem valor não vazio. */
+const FLUXO_GRANDPARENT_ENV_KEYS = [
+  "GEMINI_API_KEY",
+  "GOOGLE_API_KEY",
+  /** Opcional: uso headless/CI; uso local típico do Cursor é `agent login`, não esta chave. */
+  "CURSOR_API_KEY",
+] as const;
 if (
   existsSync(GRANDPARENT_ENV_PATH) &&
   !envFilePathsAreSame(GRANDPARENT_ENV_PATH, PAPERCLIP_ENV_FILE_PATH) &&
@@ -68,7 +74,34 @@ if (
 ) {
   try {
     const parsed = parseDotenvFile(readFileSync(GRANDPARENT_ENV_PATH, "utf8"));
-    for (const key of GEMINI_ENV_KEYS) {
+    for (const key of FLUXO_GRANDPARENT_ENV_KEYS) {
+      const fromFile = parsed[key];
+      const trimmed = typeof fromFile === "string" ? fromFile.trim() : "";
+      if (!trimmed) continue;
+      const current = (process.env[key] ?? "").trim();
+      if (!current) {
+        process.env[key] = trimmed;
+      }
+    }
+  } catch {
+    // ficheiro ilegível — ignorar
+  }
+}
+
+/**
+ * O mesmo problema do comentário acima para `GRANDPARENT_ENV_PATH`: o `.env` da instância
+ * (`~/.paperclip/.../.env`) pode definir `CURSOR_API_KEY=` vazio; `loadDotenv` em `PARENT_ENV_PATH`
+ * (ex. `paperclip/.env` com `pnpm dev` em `paperclip/server`) não sobrescreve com `override: false`.
+ * Reparse do ficheiro e preenchimento só quando `process.env` ainda está vazio (mesmas chaves que o merge da raiz).
+ */
+if (
+  existsSync(PARENT_ENV_PATH) &&
+  !envFilePathsAreSame(PARENT_ENV_PATH, PAPERCLIP_ENV_FILE_PATH) &&
+  !envFilePathsAreSame(PARENT_ENV_PATH, CWD_ENV_PATH)
+) {
+  try {
+    const parsed = parseDotenvFile(readFileSync(PARENT_ENV_PATH, "utf8"));
+    for (const key of FLUXO_GRANDPARENT_ENV_KEYS) {
       const fromFile = parsed[key];
       const trimmed = typeof fromFile === "string" ? fromFile.trim() : "";
       if (!trimmed) continue;

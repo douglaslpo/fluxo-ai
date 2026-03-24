@@ -16,8 +16,9 @@ import {
   joinPromptSections,
   redactEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCommandResolvable,
+  augmentLocalCliPathInEnv,
   ensurePathInEnv,
+  resolveLocalCliCommand,
   renderTemplate,
   runChildProcess,
 } from "@paperclipai/adapter-utils/server-utils";
@@ -234,8 +235,16 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
     env.PAPERCLIP_API_KEY = authToken;
   }
 
-  const runtimeEnv = ensurePathInEnv({ ...process.env, ...env });
-  await ensureCommandResolvable(command, cwd, runtimeEnv);
+  const runtimeEnv = ensurePathInEnv(augmentLocalCliPathInEnv({ ...process.env, ...env }));
+  const resolvedCommand = await resolveLocalCliCommand(command, cwd, runtimeEnv, {
+    defaultBinaryName: "claude",
+  });
+  if (typeof runtimeEnv.PATH === "string" && runtimeEnv.PATH.length > 0) {
+    env.PATH = runtimeEnv.PATH;
+  }
+  if (process.platform === "win32" && typeof runtimeEnv.Path === "string" && runtimeEnv.Path.length > 0) {
+    env.Path = runtimeEnv.Path;
+  }
 
   const timeoutSec = asNumber(config.timeoutSec, 0);
   const graceSec = asNumber(config.graceSec, 20);
@@ -246,7 +255,7 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   })();
 
   return {
-    command,
+    command: resolvedCommand,
     cwd,
     workspaceId,
     workspaceRepoUrl,

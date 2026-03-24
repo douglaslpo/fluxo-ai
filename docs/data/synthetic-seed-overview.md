@@ -34,11 +34,20 @@ cd infra\docker\postgres
 .\apply-seed-synthetic-demo.ps1
 ```
 
-Requisito: migrações **001–007** já aplicadas (`apply-all-migrations.ps1`).
+**Linux / macOS:**
+
+```bash
+export DATABASE_URL=postgresql://fluxoai:fluxoai@127.0.0.1:5432/fluxoai
+cd infra/docker/postgres
+./apply-seed-synthetic-demo.sh
+# ou: ./apply-seed-synthetic-demo.sh --docker-exec
+```
+
+Requisito: migrações **001–009** já aplicadas (`apply-all-migrations.ps1` / `apply-all-migrations.sh`). O script `.sh` define a senha de demo `FluxoDemo!2025` para `synthetic.owner@fluxo.seed` (login na API).
 
 ## Usar na UI
 
-1. `POST /v1/auth/login` com `email`: `synthetic.owner@fluxo.seed`, `full_name`: qualquer (≥2 chars).
+1. `POST /v1/auth/login` com `email`: `synthetic.owner@fluxo.seed` e `password`: `FluxoDemo!2025` (após aplicar o seed com `apply-seed-synthetic-demo.ps1` ou `apply-seed-synthetic-demo.sh`, que gravam o `password_hash`).
 2. Listar tenants (`GET /v1/tenants` conforme a API expõe) ou criar associação — o seed já cria **membership** owner.
 3. No **web-next**, use esse login e o **UUID** do tenant `synthetic-marazul` (sessão / lista de empresas).
 

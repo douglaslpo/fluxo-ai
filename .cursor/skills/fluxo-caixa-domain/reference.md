@@ -10,4 +10,6 @@
 | Copiloto tesouraria (IA) | presets `cashflow-realized-ai`, `cashflow-projected-ai`; `agent_key` `treasury-ai-copilot` | `/fluxo-real-ia`, `/fluxo-projetado-ia`, `TreasuryAiCopilotPanel` |
 | Agentes / Paperclip | `agents/tasks`, dispatch, runs | `/agentes` |
 
+**Seed de agentes Paperclip (Cursor CLI):** `docs/operations/fluxo-paperclip-agentes-cursor-seed.json`, skill `.agents/skills/fluxo-paperclip-agent-factory/SKILL.md`.
+
 **Admin plataforma** (tickets, auditoria, custos LLM): `apps/admin-web` — não misturar com jornada do cliente na home.

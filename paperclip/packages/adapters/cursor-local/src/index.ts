@@ -62,13 +62,14 @@ Don't use when:
 
 Core fields:
 - cwd (string, optional): default absolute working directory fallback for the agent process (created if missing when possible)
-- instructionsFilePath (string, optional): absolute path to a markdown instructions file prepended to the run prompt
+- instructionsFilePath (string, optional): path to a markdown instructions file prepended to the run prompt (absolute, or relative to the agent cwd / workspace root)
 - promptTemplate (string, optional): run prompt template
 - model (string, optional): Cursor model id (for example auto or gpt-5.3-codex)
 - mode (string, optional): Cursor execution mode passed as --mode (plan|ask). Leave unset for normal autonomous runs.
 - command (string, optional): defaults to "agent"
+- cursorAgentPath (string, optional): absolute or relative path to the agent binary (overrides PATH resolution)
 - extraArgs (string[], optional): additional CLI args
-- env (object, optional): KEY=VALUE environment variables
+- env (object, optional): KEY=VALUE environment variables (CURSOR_AGENT_BIN / cursorAgentPath for the binary; HOME if Paperclip runs as a different user than the one who ran agent login)
 
 Operational fields:
 - timeoutSec (number, optional): run timeout in seconds
@@ -76,6 +77,8 @@ Operational fields:
 
 Notes:
 - Runs are executed with: agent -p --output-format stream-json ...
+- Authentication: normal use is on the same machine as the Cursor IDE — run agent login once as the same OS user that starts Paperclip so the CLI uses your local session under ~/.cursor. If Paperclip runs under another user or without a login shell, set env HOME to that user home. Optional env CURSOR_API_KEY exists for headless/CI only; it is not required for typical desktop dev. Being signed into the Cursor IDE does not authenticate the agent CLI for scripted runs (-p); if you see "Authentication required", run agent login in a terminal or set CURSOR_API_KEY.
+- If the agent command is missing from PATH (e.g. service without login shell), the adapter prepends common user bin dirs (using env.HOME when set), then tries known absolute paths (/usr/local/bin, etc.) before failing. Override with cursorAgentPath or CURSOR_AGENT_BIN when needed.
 - Prompts are piped to Cursor via stdin.
 - Sessions are resumed with --resume when stored session cwd matches current cwd.
 - Paperclip auto-injects local skills into "~/.cursor/skills" when missing, so Cursor can discover "$paperclip" and related skills on local runs.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { GettingStartedBanner } from "../components/home/getting-started-banner";
 import { FluxoHomeShell } from "../components/layout/fluxo-home-shell";
@@ -46,6 +46,8 @@ export default function HomePage() {
   const [fluxoApiBase, setFluxoApiBase] = useState("http://localhost:8000");
   const [token, setToken] = useState("");
   const [currentTenantId, setCurrentTenantId] = useState("");
+  /** True após o primeiro GET /v1/tenants/my completar (evita usar tenant obsoleto da sessão). */
+  const [tenantsLoaded, setTenantsLoaded] = useState(false);
   const [myTenants, setMyTenants] = useState<Tenant[]>([]);
   const [retrievalQuery, setRetrievalQuery] = useState("financeiro");
   const [retrievalMicroArea, setRetrievalMicroArea] = useState("");
@@ -54,6 +56,14 @@ export default function HomePage() {
 
   const api = () => normalizeApiBase(fluxoApiBase);
 
+  /** Só envia `tenant_id` à API quando pertence ao utilizador ativo (`GET /v1/tenants/my`). */
+  const effectiveTenantId = useMemo(() => {
+    if (!tenantsLoaded || !token) return "";
+    if (!currentTenantId) return "";
+    if (!myTenants.some((t) => t.id === currentTenantId)) return "";
+    return currentTenantId;
+  }, [tenantsLoaded, token, currentTenantId, myTenants]);
+
   useEffect(() => {
     const s = loadFluxoSession();
     setFluxoApiBase(s.apiBase || "http://localhost:8000");
@@ -61,30 +71,46 @@ export default function HomePage() {
     if (s.tenantId) setCurrentTenantId(s.tenantId);
   }, []);
 
-  /** Empresas às quais o utilizador tem acesso (multi-tenant). */
+  /** Empresas às quais o utilizador tem acesso (multi-tenant). Tenant ativo = sempre uma destas. */
   useEffect(() => {
     if (!token) {
       setMyTenants([]);
+      setTenantsLoaded(true);
       return;
     }
     const base = normalizeApiBase(fluxoApiBase);
     let cancelled = false;
+    setTenantsLoaded(false);
     (async () => {
       try {
         const r = await fetch(`${base}/v1/tenants/my`, { headers: bearerHeaders(token) });
-        if (!r.ok || cancelled) return;
+        if (!r.ok || cancelled) {
+          if (!cancelled) {
+            setMyTenants([]);
+            setTenantsLoaded(true);
+          }
+          return;
+        }
         const list = (await r.json()) as Tenant[];
         if (cancelled) return;
         setMyTenants(list);
-        if (list.length === 0) return;
-        setCurrentTenantId((prev) => {
-          if (prev && list.some((t) => t.id === prev)) return prev;
-          const next = list[0].id;
-          saveFluxoSession({ tenantId: next });
-          return next;
-        });
+        if (list.length === 0) {
+          setCurrentTenantId("");
+          saveFluxoSession({ tenantId: "" });
+        } else {
+          setCurrentTenantId((prev) => {
+            if (prev && list.some((t) => t.id === prev)) return prev;
+            const next = list[0].id;
+            saveFluxoSession({ tenantId: next });
+            return next;
+          });
+        }
+        setTenantsLoaded(true);
       } catch {
-        if (!cancelled) setMyTenants([]);
+        if (!cancelled) {
+          setMyTenants([]);
+          setTenantsLoaded(true);
+        }
       }
     })();
     return () => {
@@ -97,7 +123,8 @@ export default function HomePage() {
       <div className="space-y-2">
         <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Empresa ativa</p>
         <p className="text-[11px] leading-snug text-slate-500">
-          Cada empresa vê só os seus dados. Troque aqui se o seu utilizador tiver mais de uma.
+          A empresa ativa é sempre uma das que o servidor devolve para <strong>este utilizador</strong> em{" "}
+          <code className="text-[10px]">/v1/tenants/my</code>. Troque aqui se tiver mais de uma.
         </p>
         {myTenants.length > 1 ? (
           <NativeSelect
@@ -156,14 +183,19 @@ export default function HomePage() {
     <FluxoHomeShell headerAside={tenantHeaderAside}>
       <GettingStartedBanner />
 
-      <HomeLiquidityDashboard apiBase={api()} tenantId={currentTenantId} token={token} />
+      <HomeLiquidityDashboard
+        apiBase={api()}
+        tenantId={effectiveTenantId}
+        token={token}
+        tenantBootstrapDone={tenantsLoaded}
+      />
 
       <Card
         id="caixa"
         title="Caixa — entradas e saídas"
         description="Livro de caixa: o que já entrou e saiu. Use os botões para testar ou carregar dados. Para dados + documentos + IA, abra Caixa + IA no menu."
       >
-        <CashflowPanel apiBase={api()} tenantId={currentTenantId} token={token} onNotify={setStatus} />
+        <CashflowPanel apiBase={api()} tenantId={effectiveTenantId} token={token} onNotify={setStatus} />
       </Card>
 
       <Card
@@ -171,7 +203,7 @@ export default function HomePage() {
         title="A receber e a pagar (títulos)"
         description="Contas a receber (clientes) e contas a pagar (fornecedores). Na baixa ou liquidação, o sistema pode vincular o título a um lançamento no caixa."
       >
-        <ArApPanel apiBase={api()} tenantId={currentTenantId} token={token} onNotify={setStatus} />
+        <ArApPanel apiBase={api()} tenantId={effectiveTenantId} token={token} onNotify={setStatus} />
       </Card>
 
       <Card
@@ -179,7 +211,7 @@ export default function HomePage() {
         title="Projeção — visão dos próximos dias"
         description="Caixa histórico + o que vence no horizonte (ex.: 30 dias). Pode guardar cenários para comparar quando o servidor permitir."
       >
-        <CashProjectionPanel apiBase={api()} tenantId={currentTenantId} token={token} onNotify={setStatus} />
+        <CashProjectionPanel apiBase={api()} tenantId={effectiveTenantId} token={token} onNotify={setStatus} />
       </Card>
 
       <CollapsibleSection
@@ -188,7 +220,7 @@ export default function HomePage() {
         subtitle="Importe o extrato (OFX ou CSV), escolha cada linha e ligue ao movimento já registado em Caixa. Opções técnicas ficam em Avançado."
         defaultOpen={false}
       >
-        <ReconciliationPanel apiBase={api()} tenantId={currentTenantId} token={token} onNotify={setStatus} />
+        <ReconciliationPanel apiBase={api()} tenantId={effectiveTenantId} token={token} onNotify={setStatus} />
       </CollapsibleSection>
 
       <div id="status" className="scroll-mt-32 space-y-4">
@@ -196,8 +228,8 @@ export default function HomePage() {
         <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
           <p>
             <span className="font-semibold text-slate-800">Empresa ativa no sistema:</span>{" "}
-            {currentTenantId ? (
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">{currentTenantId}</code>
+            {effectiveTenantId ? (
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">{effectiveTenantId}</code>
             ) : (
               <span className="text-amber-800">
                 nenhuma —{" "}
@@ -219,6 +251,7 @@ export default function HomePage() {
                   setToken("");
                   setCurrentTenantId("");
                   setMyTenants([]);
+                  setTenantsLoaded(true);
                   setStatus("Sessão terminada.");
                   router.push("/entrada");
                 }}
@@ -237,7 +270,7 @@ export default function HomePage() {
       >
         <RagAgentHandoffCard
           apiBase={api()}
-          tenantId={currentTenantId}
+          tenantId={effectiveTenantId}
           token={token}
           retrievalQuery={retrievalQuery}
           retrievalMicroArea={retrievalMicroArea}
